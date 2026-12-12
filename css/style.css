@@ -232,3 +232,130 @@ footer{max-width:1180px;margin:0 auto;padding:26px 16px 120px;border-top:2px sol
   .avatar{width:58px;height:58px}
   .title-grid{grid-template-columns:1fr}
 }
+
+/* ============ RESTYLING v2 · illustrazioni originali ============ */
+body[data-view="timeline"]{background:radial-gradient(1000px 520px at 90% -6%,#3a0d18 0,transparent 55%),radial-gradient(800px 460px at -8% 30%,#0d2247 0,transparent 55%),var(--bg)}
+body[data-view="personaggi"]{background:radial-gradient(1000px 520px at 8% -6%,#2a0d3a 0,transparent 55%),radial-gradient(820px 460px at 105% 26%,#0d2f47 0,transparent 55%),var(--bg)}
+body[data-view="collegamenti"]{background:radial-gradient(1100px 620px at 50% -12%,#10204d 0,transparent 60%),radial-gradient(700px 420px at 100% 40%,#2a0d3a 0,transparent 55%),var(--bg)}
+body[data-view="fasi"]{background:radial-gradient(1000px 520px at 92% -6%,#3a2a0d 0,transparent 55%),radial-gradient(820px 460px at -8% 30%,#3a0d18 0,transparent 55%),var(--bg)}
+body[data-view="percorsi"]{background:radial-gradient(1000px 520px at 8% -6%,#0d3a2a 0,transparent 55%),radial-gradient(820px 460px at 105% 30%,#0d2247 0,transparent 55%),var(--bg)}
+body[data-view="altri"]{background:radial-gradient(1000px 520px at 50% -10%,#241043 0,transparent 58%),var(--bg)}
+
+/* Hero illustrata */
+.hero{display:block;position:relative;border:3px solid #000;border-radius:24px;box-shadow:8px 8px 0 #000;overflow:hidden;margin-top:22px;padding:0;min-height:600px;background:#101a3d}
+.hero-scene{position:absolute;inset:0}
+.hero-scene svg{width:100%;height:100%;display:block}
+.hero-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,6,16,.88) 0,rgba(6,6,16,.72) 42%,rgba(6,6,16,.05) 72%),linear-gradient(0deg,rgba(6,6,16,.72),transparent 46%)}
+.hero-copy{position:relative;z-index:2;max-width:600px;padding:44px 40px 40px}
+.hero h1{text-shadow:4px 4px 0 #000}
+.hero .lead{color:#f2eefc;text-shadow:0 2px 10px rgba(0,0,0,.8)}
+.hero-art-note{color:#cfc9e6;font-size:.82rem;margin-top:14px;text-shadow:0 1px 6px #000}
+.hero .stat{background:rgba(14,14,26,.82);backdrop-filter:blur(6px)}
+.spin-slow{transform-origin:600px 205px;animation:spin 70s linear infinite}
+.spin-rev{transform-origin:600px 205px;animation:spinrev 50s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes spinrev{to{transform:rotate(-360deg)}}
+
+/* Guide cards con copertina */
+.guide-card{padding:0}
+.guide-art{height:150px;overflow:hidden;border-bottom:3px solid #000}
+.guide-art svg{width:100%;height:100%;display:block}
+.guide-card h3,.guide-card p,.guide-card .btn{margin-left:20px;margin-right:20px}
+.guide-card h3{margin-top:16px}
+.guide-card .btn{margin-bottom:20px}
+.guide-card .num{top:158px;color:rgba(255,255,255,.14)}
+.glossary .guide-card{padding:20px}
+.glossary .guide-card h3,.glossary .guide-card p{margin-left:0;margin-right:0}
+
+/* Saghe e fasi: strisce ritratti */
+.saga-strip,.phase-strip{display:flex;gap:8px;margin:14px 0 4px;flex-wrap:wrap}
+.saga-hero{width:74px;height:74px;border-radius:16px;overflow:hidden;border:3px solid #000;box-shadow:3px 3px 0 #000;padding:0;flex:none;transition:transform .15s;background:#14142a}
+.saga-hero:hover{transform:translateY(-3px) rotate(-1.5deg)}
+.saga-hero svg{width:100%;height:100%;display:block}
+.phase-block{position:relative;overflow:hidden}
+.phase-block::before{content:"";position:absolute;inset:0 0 auto 0;height:6px;background:linear-gradient(90deg,var(--red),var(--gold),var(--blue))}
+.phase-strip{margin:6px 0 14px}
+.phase-strip .saga-hero{width:64px;height:64px}
+
+/* Intestazioni sezione illustrate */
+.section-head.big{position:relative;border:3px solid #000;border-radius:22px;box-shadow:6px 6px 0 #000;padding:26px 28px;overflow:hidden;margin-top:26px}
+.section-head.big::after{content:"";position:absolute;right:-40px;top:-40px;width:230px;height:230px;border-radius:50%;background-image:radial-gradient(circle,rgba(255,255,255,.5) 2.2px,transparent 2.8px);background-size:15px 15px;opacity:.32;pointer-events:none}
+.section-head.big h2,.section-head.big p{position:relative;z-index:1}
+.section-head.big p{color:#e6e1f5}
+.art-timeline{background:linear-gradient(120deg,#4a0d18,#14142a 62%)}
+.art-eroi{background:linear-gradient(120deg,#2a0d4a,#14142a 62%)}
+.art-legami{background:linear-gradient(120deg,#0d2a4a,#14142a 62%)}
+.art-fasi{background:linear-gradient(120deg,#4a340d,#14142a 62%)}
+.art-percorsi{background:linear-gradient(120deg,#0d3a2a,#14142a 62%)}
+.art-altri{background:linear-gradient(120deg,#241043,#14142a 62%)}
+
+/* Card titolo con copertina */
+.title-card{display:grid;grid-template-columns:250px 1fr;gap:0;padding:0;overflow:hidden}
+.tcover{position:relative;min-height:100%}
+.tcover svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tcover-year{position:absolute;left:10px;bottom:10px;background:#000;color:var(--gold);font-family:var(--display);font-size:.85rem;padding:4px 10px;border-radius:8px;border:2px solid var(--gold)}
+.tbody{padding:16px 18px}
+.title-grid .title-card{grid-template-columns:1fr}
+.title-grid .tcover{height:170px;min-height:170px}
+
+/* Card personaggio con ritratto */
+.char-card{padding:0;display:flex;flex-direction:column}
+.char-portrait{display:block;height:190px;overflow:hidden;border-bottom:3px solid #000;background:#14142a}
+.char-portrait svg{width:100%;height:100%;display:block;transition:transform .25s}
+.char-card:hover .char-portrait svg{transform:scale(1.05)}
+.char-body{display:block;padding:15px 17px 17px}
+
+/* Collegamenti scenografici */
+.graph-box{background:radial-gradient(600px 340px at 50% 0,#16265c 0,transparent 65%),radial-gradient(1.6px 1.6px at 18% 30%,#fff 50%,transparent 51%),radial-gradient(1.2px 1.2px at 82% 18%,#cfe6ff 50%,transparent 51%),radial-gradient(1.4px 1.4px at 64% 76%,#ffe9a8 50%,transparent 51%),#0a0e22;border:3px solid #000;box-shadow:6px 6px 0 #000}
+#graph .node circle{filter:drop-shadow(0 0 7px rgba(255,255,255,.35))}
+.detail-cover{border-radius:14px;overflow:hidden;border:3px solid #000;margin-bottom:14px}
+.detail-cover svg{width:100%;display:block;aspect-ratio:400/225}
+.link-card{overflow:hidden}
+.link-covers{display:grid;grid-template-columns:1fr 26px 1fr;align-items:center;gap:6px;margin:-15px -15px 12px}
+.link-covers>span{display:block;height:86px;overflow:hidden}
+.link-covers svg{width:100%;height:100%;display:block}
+.link-arrow{text-align:center;font-size:1.3rem;font-weight:900;color:var(--red2);height:auto!important}
+
+/* Percorsi con mini copertine */
+.path-cover{width:104px;height:60px;border-radius:11px;overflow:hidden;border:2.5px solid #000;flex:none;background:#14142a}
+.path-cover svg{width:100%;height:100%;display:block}
+
+/* Modal illustrati */
+.modal-cover{border-radius:16px;overflow:hidden;border:3px solid #000;box-shadow:5px 5px 0 #000;margin:-4px 0 16px}
+.modal-cover svg{width:100%;display:block;aspect-ratio:400/225}
+.modal-title{font-family:var(--display);text-transform:uppercase;font-size:clamp(1.5rem,5vw,2.2rem);margin:0}
+.char-hero{display:grid;grid-template-columns:220px 1fr;gap:20px;align-items:center;margin:-4px 0 16px}
+.char-hero-portrait{border-radius:18px;overflow:hidden;border:3px solid #000;box-shadow:5px 5px 0 #000;aspect-ratio:1}
+.char-hero-portrait svg{width:100%;height:100%;display:block}
+.char-hero h2{font-family:var(--display);text-transform:uppercase;font-size:clamp(1.5rem,5vw,2.3rem);margin:0}
+.char-hero-alias{color:var(--gold);font-weight:900;font-size:1.2rem;margin:4px 0}
+.mini-list button{display:flex;align-items:center;gap:11px}
+.mini-thumb{width:58px;height:34px;border-radius:8px;overflow:hidden;flex:none;border:2px solid #000;background:#14142a}
+.mini-thumb.round{width:40px;height:40px;border-radius:50%}
+.mini-thumb svg{width:100%;height:100%;display:block}
+.search-thumb{width:74px;height:44px;border-radius:10px;overflow:hidden;flex:none;border:2px solid #000;background:#14142a}
+.search-thumb.round{width:46px;height:46px;border-radius:50%}
+.search-thumb svg{width:100%;height:100%;display:block}
+
+/* Bottom nav icone */
+.bottomnav button svg{width:23px;height:23px}
+
+@media (max-width:900px){
+  .hero{min-height:560px}
+  .hero-copy{padding:30px 22px 34px;max-width:none}
+  .hero-shade{background:linear-gradient(0deg,rgba(6,6,16,.9) 0,rgba(6,6,16,.55) 52%,rgba(6,6,16,.08) 82%)}
+  .title-card{grid-template-columns:1fr}
+  .tcover{height:168px;min-height:168px}
+  .char-hero{grid-template-columns:150px 1fr;gap:15px}
+}
+@media (max-width:480px){
+  .hero{min-height:540px}
+  .hero-stats .stat{min-width:86px;padding:8px 12px}
+  .char-portrait{height:138px}
+  .char-body{padding:12px 13px 14px}
+  .path-cover{display:none}
+  .saga-hero{width:60px;height:60px}
+  .char-hero{grid-template-columns:1fr}
+  .char-hero-portrait{max-width:230px}
+  .section-head.big{padding:20px}
+}

@@ -42,7 +42,8 @@
   <!-- HOME -->
   <section id="view-home" class="view">
     <div class="hero">
-      <div class="hero-halftone" aria-hidden="true"></div>
+      <div class="hero-scene" id="heroScene" aria-hidden="false"></div>
+      <div class="hero-shade" aria-hidden="true"></div>
       <div class="hero-copy">
         <p class="kicker">Solo film e serie TV · Niente fumetti · Italiano semplice</p>
         <h1>Un solo universo.<br><span class="red">Decine di storie</span><br>collegate.</h1>
@@ -52,22 +53,15 @@
           <button class="btn btn-ghost" data-nav="timeline">Esplora la timeline</button>
         </div>
         <div class="hero-stats" id="heroStats" aria-label="Numeri della guida"></div>
-      </div>
-      <div class="hero-panels" aria-hidden="true">
-        <div class="panel p1"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="none" stroke="#e62429" stroke-width="7"/><circle cx="50" cy="50" r="24" fill="none" stroke="#f5f5f5" stroke-width="6"/><path d="M50 34l5 11 12 1-9 8 3 12-11-7-11 7 3-12-9-8 12-1z" fill="#2f6fed"/></svg><span>Lo scudo</span></div>
-        <div class="panel p2"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="30" fill="none" stroke="#57c8ff" stroke-width="6"/><path d="M50 32l16 28H34z" fill="#bfe9ff"/></svg><span>Il reattore</span></div>
-        <div class="panel p3"><svg viewBox="0 0 100 100"><rect x="22" y="18" width="56" height="26" rx="4" fill="#c9d4e3"/><rect x="45" y="44" width="10" height="38" rx="4" fill="#8a5a33"/><path d="M30 31h40" stroke="#5b6b7f" stroke-width="4"/></svg><span>Il martello</span></div>
-        <div class="panel p4"><svg viewBox="0 0 100 100"><g stroke="#e62429" stroke-width="3" fill="none"><circle cx="50" cy="50" r="12"/><circle cx="50" cy="50" r="24"/><circle cx="50" cy="50" r="36"/><path d="M50 8v84M8 50h84M20 20l60 60M80 20L20 80"/></g></svg><span>La ragnatela</span></div>
-        <div class="panel p5"><svg viewBox="0 0 100 100"><path d="M50 8l10 24 26 3-19 17 6 26-23-14-23 14 6-26L14 35l26-3z" fill="#f2b705"/></svg><span>La stella</span></div>
-        <div class="panel p6"><svg viewBox="0 0 100 100"><circle cx="35" cy="35" r="16" fill="none" stroke="#f2b705" stroke-width="6"/><circle cx="65" cy="35" r="16" fill="none" stroke="#f2b705" stroke-width="6"/><circle cx="35" cy="65" r="16" fill="none" stroke="#f2b705" stroke-width="6"/><circle cx="65" cy="65" r="16" fill="none" stroke="#f2b705" stroke-width="6"/><circle cx="50" cy="50" r="10" fill="#e62429"/></svg><span>Gli anelli</span></div>
+        <p class="hero-art-note">Illustrazioni originali disegnate per questa guida: nessun poster o fotogramma ufficiale.</p>
       </div>
     </div>
 
     <div class="section-head"><h2>Da dove inizio?</h2><p>Tre strade semplici. Scegli quella che fa per te: puoi cambiare quando vuoi.</p></div>
     <div class="cards-3">
-      <article class="guide-card accent-red"><span class="num">01</span><h3>È la mia prima volta</h3><p>Segui l'<strong>ordine di uscita</strong>: è quello pensato dagli autori, con le sorprese al momento giusto.</p><button class="btn btn-small" data-path="uscita">Apri il percorso</button></article>
-      <article class="guide-card accent-blue"><span class="num">02</span><h3>Voglio la storia in ordine</h3><p>Segui l'<strong>ordine cronologico</strong>: gli eventi come accadono nella storia, dal passato al presente.</p><button class="btn btn-small" data-path="cronologico">Apri il percorso</button></article>
-      <article class="guide-card accent-gold"><span class="num">03</span><h3>Ho poco tempo</h3><p>Il percorso <strong>essenziale</strong>: solo le tappe che servono davvero per capire il quadro generale.</p><button class="btn btn-small" data-path="essenziale">Apri il percorso</button></article>
+      <article class="guide-card accent-red"><div class="guide-art" data-guide-art="uscita"></div><span class="num">01</span><h3>È la mia prima volta</h3><p>Segui l'<strong>ordine di uscita</strong>: è quello pensato dagli autori, con le sorprese al momento giusto.</p><button class="btn btn-small" data-path="uscita">Apri il percorso</button></article>
+      <article class="guide-card accent-blue"><div class="guide-art" data-guide-art="cronologico"></div><span class="num">02</span><h3>Voglio la storia in ordine</h3><p>Segui l'<strong>ordine cronologico</strong>: gli eventi come accadono nella storia, dal passato al presente.</p><button class="btn btn-small" data-path="cronologico">Apri il percorso</button></article>
+      <article class="guide-card accent-gold"><div class="guide-art" data-guide-art="essenziale"></div><span class="num">03</span><h3>Ho poco tempo</h3><p>Il percorso <strong>essenziale</strong>: solo le tappe che servono davvero per capire il quadro generale.</p><button class="btn btn-small" data-path="essenziale">Apri il percorso</button></article>
     </div>
 
     <div class="section-head"><h2>Le due grandi saghe</h2><p>L'universo cinematografico Marvel (MCU) si divide in fasi. Tre fasi formano una saga.</p></div>
@@ -86,7 +80,7 @@
 
   <!-- TIMELINE -->
   <section id="view-timeline" class="view" hidden>
-    <div class="section-head big"><h2>Timeline</h2><p>Due ordini, stessa storia. <strong>Uscita</strong> = come li ha visti il pubblico. <strong>Cronologico</strong> = come accadono gli eventi. Alcune serie e i titoli del multiverso hanno una collocazione approssimativa: è segnalata.</p></div>
+    <div class="section-head big art-timeline"><h2>Timeline</h2><p>Due ordini, stessa storia. <strong>Uscita</strong> = come li ha visti il pubblico. <strong>Cronologico</strong> = come accadono gli eventi. Alcune serie e i titoli del multiverso hanno una collocazione approssimativa: è segnalata.</p></div>
     <div class="toolbar" role="group" aria-label="Filtri timeline">
       <div class="segmented" role="tablist" aria-label="Ordine di visione">
         <button id="orderRelease" class="seg active" role="tab" aria-selected="true">Ordine di uscita</button>
@@ -103,7 +97,7 @@
 
   <!-- PERSONAGGI -->
   <section id="view-personaggi" class="view" hidden>
-    <div class="section-head big"><h2>Personaggi</h2><p>Eroi, villain e alleati dei film e delle serie. Tocca una scheda per poteri, relazioni e titoli chiave. Le illustrazioni sono emblemi originali, non immagini ufficiali.</p></div>
+    <div class="section-head big art-eroi"><h2>Personaggi</h2><p>Eroi, villain e alleati dei film e delle serie. Tocca una scheda per poteri, relazioni e titoli chiave. Ogni personaggio ha un ritratto illustrato originale, disegnato per questa guida: niente immagini ufficiali.</p></div>
     <div class="toolbar">
       <div class="segmented" id="roleFilter" role="group" aria-label="Filtra per ruolo">
         <button class="seg active" data-role="">Tutti</button><button class="seg" data-role="Eroe">Eroi</button><button class="seg" data-role="Villain">Villain</button><button class="seg" data-role="Alleato">Alleati</button><button class="seg" data-role="Anti-eroe">Anti-eroi</button>
@@ -117,7 +111,7 @@
 
   <!-- COLLEGAMENTI -->
   <section id="view-collegamenti" class="view" hidden>
-    <div class="section-head big"><h2>Collegamenti</h2><p>Come un film prepara l'altro: gemme, personaggi ponte, eventi e scene post-credit. Tocca un titolo sulla mappa (o nell'elenco) per vedere le sue connessioni spiegate.</p></div>
+    <div class="section-head big art-legami"><h2>Collegamenti</h2><p>Come un film prepara l'altro: gemme, personaggi ponte, eventi e scene post-credit. Tocca un titolo sulla mappa (o nell'elenco) per vedere le sue connessioni spiegate.</p></div>
     <div class="toolbar">
       <select id="linkTypeFilter" aria-label="Filtra per tipo di collegamento"><option value="">Tutti i tipi</option></select>
       <input id="linkSearch" type="search" placeholder="Cerca un collegamento…" aria-label="Cerca un collegamento">
@@ -137,13 +131,13 @@
 
   <!-- FASI -->
   <section id="view-fasi" class="view" hidden>
-    <div class="section-head big"><h2>Fasi &amp; Saghe</h2><p>Ogni fase ha un obiettivo: costruire la squadra, farla cadere, aprire il multiverso…</p></div>
+    <div class="section-head big art-fasi"><h2>Fasi &amp; Saghe</h2><p>Ogni fase ha un obiettivo: costruire la squadra, farla cadere, aprire il multiverso…</p></div>
     <div id="phaseList"></div>
   </section>
 
   <!-- PERCORSI -->
   <section id="view-percorsi" class="view" hidden>
-    <div class="section-head big"><h2>Percorsi di visione</h2><p>Segna cosa hai visto: il progresso resta salvato su questo dispositivo (localStorage), senza account.</p></div>
+    <div class="section-head big art-percorsi"><h2>Percorsi di visione</h2><p>Segna cosa hai visto: il progresso resta salvato su questo dispositivo (localStorage), senza account.</p></div>
     <div class="progress-box">
       <div><strong id="progressText">0 titoli visti</strong><span class="muted" id="progressSub"></span></div>
       <div class="progress-bar" role="progressbar" aria-label="Progresso totale" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBarWrap"><div id="progressBar"></div></div>
@@ -164,22 +158,22 @@
 
   <!-- ALTRI UNIVERSI -->
   <section id="view-altri" class="view" hidden>
-    <div class="section-head big"><h2>Altri universi / da sapere</h2><p>Film e serie Marvel fuori dalla timeline principale MCU (o collegati solo in parte). Li teniamo separati per non confonderti: puoi guardarli quando vuoi, non servono per seguire la storia principale — salvo qualche personaggio che poi “entra” nell'MCU.</p></div>
+    <div class="section-head big art-altri"><h2>Altri universi / da sapere</h2><p>Film e serie Marvel fuori dalla timeline principale MCU (o collegati solo in parte). Li teniamo separati per non confonderti: puoi guardarli quando vuoi, non servono per seguire la storia principale — salvo qualche personaggio che poi “entra” nell'MCU.</p></div>
     <div id="altriList" class="title-grid"></div>
   </section>
 </main>
 
 <footer>
-  <p><strong>Universo Marvel — Film &amp; Serie</strong> è un progetto fan non ufficiale, gratuito e senza pubblicità. Non è affiliato a Marvel, Disney o Sony. Tutti i nomi di personaggi e titoli appartengono ai rispettivi proprietari. Testi e illustrazioni di questa guida sono originali; nessun poster, logo o fotogramma ufficiale è utilizzato.</p>
-  <p class="muted">Copertura: film MCU e serie Disney+ usciti fino a dicembre 2026, più i principali titoli Marvel di altri universi. I titoli futuri sono segnati “in arrivo” solo se annunciati con data. <span id="buildMarker">v1.0</span></p>
+  <p><strong>Universo Marvel — Film &amp; Serie</strong> è un progetto fan non ufficiale, gratuito e senza pubblicità. Non è affiliato a Marvel, Disney o Sony. Tutti i nomi di personaggi e titoli appartengono ai rispettivi proprietari. Testi e illustrazioni di questa guida sono originali e disegnati da zero per Andrea; nessun poster, logo, fotogramma o artwork ufficiale è utilizzato.</p>
+  <p class="muted">Copertura: film MCU e serie Disney+ usciti fino a dicembre 2026, più i principali titoli Marvel di altri universi. I titoli futuri sono segnati “in arrivo” solo se annunciati con data. <span id="buildMarker">v2.0 · illustrazioni originali</span></p>
 </footer>
 
 <nav class="bottomnav" aria-label="Navigazione rapida">
-  <button data-nav="home">⌂<span>Home</span></button>
-  <button data-nav="timeline">≡<span>Timeline</span></button>
-  <button data-nav="personaggi">★<span>Eroi</span></button>
-  <button data-nav="collegamenti">⬢<span>Legami</span></button>
-  <button data-nav="percorsi">✓<span>Percorsi</span></button>
+  <button data-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-6v-6h-4v6H4z" fill="currentColor"/></svg><span>Home</span></button>
+  <button data-nav="timeline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h3v16H5zM11 4h3v16h-3zM17 4h3v16h-3z" fill="currentColor"/></svg><span>Timeline</span></button>
+  <button data-nav="personaggi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 6.2L21 9l-4.8 4.4L17.5 20 12 16.8 6.5 20l1.3-6.6L3 9l6.4-.8z" fill="currentColor"/></svg><span>Eroi</span></button>
+  <button data-nav="collegamenti"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3.4" fill="currentColor"/><circle cx="18" cy="9" r="3.4" fill="currentColor"/><circle cx="10" cy="18" r="3.4" fill="currentColor"/><path d="M9 7l6 1M8 9l1.4 5.6M15.4 11.4l-3 4" stroke="currentColor" stroke-width="2"/></svg><span>Legami</span></button>
+  <button data-nav="percorsi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" fill="currentColor"/></svg><span>Percorsi</span></button>
 </nav>
 
 <div id="searchOverlay" class="overlay" hidden role="dialog" aria-modal="true" aria-label="Ricerca globale">
@@ -198,6 +192,7 @@
 
 <script src="js/data-titles.js"></script>
 <script src="js/data-people.js"></script>
+<script src="js/art.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

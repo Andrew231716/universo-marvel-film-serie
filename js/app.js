@@ -5,6 +5,8 @@ const PHASES = window.MARVEL_PHASES || [];
 const CHARACTERS = window.MARVEL_CHARACTERS || [];
 const LINKS = window.MARVEL_LINKS || [];
 const byId = new Map(TITLES.map(t => [t.id, t]));
+const ART = window.UM_ART;
+const leadChars = t => (t.characters || []).map(id => charById.get(id)).filter(Boolean);
 const charById = new Map(CHARACTERS.map(c => [c.id, c]));
 const mcu = TITLES.filter(t => t.universe === "MCU");
 const altri = TITLES.filter(t => t.universe !== "MCU");
@@ -81,6 +83,7 @@ const initials = name => name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => 
 
 /* ---------- Navigazione ---------- */
 function show(view) {
+  document.body.dataset.view = view;
   $$(".view").forEach(v => v.hidden = v.id !== "view-" + view);
   $$("[data-nav]").forEach(b => b.classList.toggle("active", b.dataset.nav === view));
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -95,20 +98,29 @@ document.addEventListener("click", e => {
 
 /* ---------- Home ---------- */
 function renderHome() {
+  $("#heroScene").innerHTML = ART.heroScene(charById);
+  const guideArt = { uscita: "iron-man", cronologico: "captain-america-first-avenger", essenziale: "avengers" };
+  $$("[data-guide-art]").forEach(el => {
+    const t = byId.get(guideArt[el.dataset.guideArt]);
+    if (t) { const [a, b] = leadChars(t); el.innerHTML = ART.cover(t, a, b); }
+  });
   const films = mcu.filter(t => t.type === "Film").length;
   const series = mcu.filter(t => t.type !== "Film").length;
   $("#heroStats").innerHTML = [
     [mcu.length, "titoli MCU"], [films, "film"], [series, "serie e speciali"],
     [CHARACTERS.length, "personaggi"], [LINKS.length, "collegamenti"],
   ].map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
-  const saga = (name, cls, desc) => {
+  const saga = (name, cls, desc, heroIds) => {
     const ph = PHASES.filter(p => p.saga === name);
+    const strip = heroIds.map(id => charById.get(id)).filter(Boolean)
+      .map(c => `<button class="saga-hero" data-open-char="${c.id}" aria-label="Scheda di ${esc(c.name)}">${ART.portrait(c)}</button>`).join("");
     return `<article class="saga-card ${cls}"><h3>${esc(name)}</h3><p>${desc}</p>
+      <div class="saga-strip">${strip}</div>
       <div class="phases">${ph.map(p => `<button class="chip" data-goto-phase="${p.phase}">Fase ${p.phase} · ${esc(p.years)}</button>`).join("")}</div></article>`;
   };
   $("#homeSagas").innerHTML =
-    saga("Saga dell'Infinito", "infinity", "La nascita degli eroi, la squadra degli Avengers e la minaccia di Thanos con le Gemme dell'Infinito. Si chiude con Endgame.") +
-    saga("Saga del Multiverso", "multiverse", "Dopo Endgame il mondo è cambiato: nuovi eroi, universi paralleli che si sfiorano e una minaccia più grande del singolo universo.");
+    saga("Saga dell'Infinito", "infinity", "La nascita degli eroi, la squadra degli Avengers e la minaccia di Thanos con le Gemme dell'Infinito. Si chiude con Endgame.", ["tony-stark","steve-rogers","thor","bruce-banner","natasha-romanoff","clint-barton"]) +
+    saga("Saga del Multiverso", "multiverse", "Dopo Endgame il mondo è cambiato: nuovi eroi, universi paralleli che si sfiorano e una minaccia più grande del singolo universo.", ["stephen-strange","wanda-maximoff","loki","peter-parker","carol-danvers","shang-chi"]);
   $$("#homeSagas [data-goto-phase]").forEach(b => b.addEventListener("click", () => {
     show("fasi");
     document.getElementById("fase-" + b.dataset.gotoPhase)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -130,7 +142,10 @@ function watchedBtn(t) {
   return `<button class="watched-btn ${on ? "on" : ""}" data-watched="${t.id}" aria-pressed="${on}">${on ? "✓ Visto" : "Segna come visto"}</button>`;
 }
 function titleCard(t, posLabel) {
+  const [lead, second] = leadChars(t);
   return `<article class="title-card" data-open-title="${t.id}" tabindex="0" role="button" aria-label="Dettaglio: ${esc(t.title)}">
+    <div class="tcover">${ART.cover(t, lead, second)}<span class="tcover-year">${t.year}</span></div>
+    <div class="tbody">
     ${posLabel ? `<div class="muted small">${esc(posLabel)}</div>` : ""}
     <h3>${esc(t.title)}</h3>
     ${t.original && norm(t.original) !== norm(t.title) ? `<div class="orig">${esc(t.original)}</div>` : ""}
@@ -139,6 +154,7 @@ function titleCard(t, posLabel) {
     <p class="why"><strong>Perché conta:</strong> ${esc(t.why)}</p>
     ${t.approx ? `<p class="approx">◐ Collocazione cronologica approssimativa${t.chronoLabel ? " · " + esc(t.chronoLabel) : ""}</p>` : (t.chronoLabel ? `<p class="muted small">Nella storia: ${esc(t.chronoLabel)}</p>` : "")}
     <div class="card-foot">${watchedBtn(t)}<span class="muted small">Tocca per dettagli e collegamenti →</span></div>
+    </div>
   </article>`;
 }
 document.addEventListener("click", e => {
@@ -192,14 +208,15 @@ function setOrder(o) {
 /* ---------- Personaggi ---------- */
 let roleFilter = "";
 function charCard(c) {
-  const [c1, c2] = c.colors || ["#e62429", "#2f6fed"];
   return `<button class="char-card" data-open-char="${c.id}" aria-label="Scheda di ${esc(c.name)}">
-    <span class="avatar" style="background:linear-gradient(145deg,${esc(c1)},${esc(c2)})">${symbolSvg(c.symbol)}<span class="initials">${esc(initials(c.name))}</span></span>
+    <span class="char-portrait">${ART.portrait(c)}</span>
+    <span class="char-body">
     <h3>${esc(c.name)}</h3>
     ${c.alias ? `<div class="alias">${esc(c.alias)}</div>` : ""}
     <div class="meta"><span class="chip ${c.role === "Villain" ? "red" : c.role === "Eroe" ? "blue" : "dark"}">${esc(c.role)}</span><span class="chip dark">${esc(c.group)}</span></div>
     <p>${esc(c.powers)}</p>
     <p class="muted small">Prima apparizione: ${esc(c.firstLabel)}</p>
+    </span>
   </button>`;
 }
 function renderCharacters() {
@@ -269,7 +286,8 @@ function selectGraphTitle(id) {
   renderGraph();
   const t = byId.get(id); if (!t) return;
   const { out, inn } = connectionsOf(id);
-  $("#graphDetail").innerHTML = `<h3>${esc(t.title)}</h3>
+  const [glead, gsecond] = leadChars(t);
+  $("#graphDetail").innerHTML = `<div class="detail-cover">${ART.cover(t, glead, gsecond)}</div><h3>${esc(t.title)}</h3>
     <div class="meta">${metaChips(t)}</div>
     <p>${esc(t.why)}</p>
     ${inn.length ? `<h4 class="muted">Da dove arrivano i fili</h4>${inn.map(l => connHtml(l, "in")).join("")}` : ""}
@@ -286,7 +304,9 @@ function renderLinkList() {
   });
   $("#linkList").innerHTML = list.map(l => {
     const a = byId.get(l.from), b = byId.get(l.to); if (!a || !b) return "";
+    const [la] = leadChars(a), [lb] = leadChars(b);
     return `<article class="link-card">
+      <div class="link-covers"><span>${ART.cover(a, la)}</span><span class="link-arrow" aria-hidden="true">→</span><span>${ART.cover(b, lb)}</span></div>
       <span class="chip gold">${esc(l.type)}</span>
       <p class="route"><button class="linklike" data-open-title="${a.id}">${esc(a.title)}</button><span class="arrow">→</span><button class="linklike" data-open-title="${b.id}">${esc(b.title)}</button></p>
       <p><strong>${esc(l.label)}</strong></p><p>${esc(l.explain)}</p></article>`;
@@ -298,7 +318,11 @@ function renderPhases() {
   $("#phaseList").innerHTML = PHASES.map(p => {
     const titles = mcu.filter(t => t.phase === p.phase).sort((a, b) => a.release - b.release);
     const seen = titles.filter(t => watched.has(t.id)).length;
-    return `<article class="phase-block" id="fase-${p.phase}">
+    const strip = titles.slice(0, 8).map(t => leadChars(t)[0]).filter(Boolean)
+      .filter((c, i, arr) => arr.findIndex(x => x.id === c.id) === i).slice(0, 6)
+      .map(c => `<button class="saga-hero" data-open-char="${c.id}" aria-label="Scheda di ${esc(c.name)}">${ART.portrait(c)}</button>`).join("");
+    return `<article class="phase-block phase-${p.phase}" id="fase-${p.phase}">
+      <div class="phase-strip">${strip}</div>
       <span class="chip ${p.phase <= 3 ? "red" : "blue"}">${esc(p.saga)}</span>
       <h3>Fase ${p.phase} — ${esc(p.name.replace(/^Fase \d+\s*[—-]?\s*/, ""))} <span class="muted" style="font-size:.9rem">${esc(p.years)}</span></h3>
       <p><strong>Obiettivo:</strong> ${esc(p.goal)}</p><p class="muted">${esc(p.summary)}</p>
@@ -340,6 +364,7 @@ function renderPath() {
   $("#pathList").innerHTML = list.map((t, i) => `
     <li class="${watched.has(t.id) ? "done" : ""}">
       <span class="path-num">${watched.has(t.id) ? "✓" : i + 1}</span>
+      <span class="path-cover">${ART.cover(t, leadChars(t)[0])}</span>
       <div class="path-main">
         <button class="title-link" data-open-title="${t.id}">${esc(t.title)}</button>
         <div class="meta">${metaChips(t)}</div>
@@ -384,19 +409,22 @@ function spoilerBlock(text) {
 function miniTitleButtons(ids) {
   const list = (ids || []).map(id => byId.get(id)).filter(Boolean);
   return list.length
-    ? `<div class="mini-list">${list.map(t => `<button data-open-title="${t.id}">${esc(t.title)} <span class="muted">(${t.year})</span></button>`).join("")}</div>`
+    ? `<div class="mini-list">${list.map(t => `<button data-open-title="${t.id}"><span class="mini-thumb">${ART.cover(t, leadChars(t)[0])}</span><span>${esc(t.title)} <span class="muted">(${t.year})</span></span></button>`).join("")}</div>`
     : `<p class="muted">—</p>`;
+}
+function miniCharButtons(list, labelFn) {
+  return `<div class="mini-list">${list.map(c => `<button data-open-char="${c.id}"><span class="mini-thumb round">${ART.portrait(c)}</span><span>${esc(c.name)}${labelFn(c)}</span></button>`).join("")}</div>`;
 }
 function openTitle(id) {
   const t = byId.get(id); if (!t) return;
   const { out, inn } = connectionsOf(id);
   const chars = (t.characters || []).map(cid => charById.get(cid)).filter(Boolean);
   const pc = t.postCredit || {};
+  const [mlead, msecond] = leadChars(t);
   openModal(`
-    <div class="hero-band" style="background:linear-gradient(135deg,${esc(t.color || "#e62429")},#14142a)">
-      <h2 id="modalTitle">${esc(t.title)}</h2>
-      ${t.original && norm(t.original) !== norm(t.title) ? `<div class="orig">${esc(t.original)}</div>` : ""}
-    </div>
+    <div class="modal-cover">${ART.cover(t, mlead, msecond)}</div>
+    <h2 id="modalTitle" class="modal-title">${esc(t.title)}</h2>
+    ${t.original && norm(t.original) !== norm(t.title) ? `<div class="orig muted">${esc(t.original)}</div>` : ""}
     <div class="meta">${metaChips(t)}<span class="chip dark">${esc(t.saga)}</span></div>
     <p class="lead-sm">${esc(t.synopsis)}</p>
     <p class="why"><strong>Perché è importante:</strong> ${esc(t.why)}</p>
@@ -410,7 +438,7 @@ function openTitle(id) {
         <p>${pc.has ? `<strong>Sì — importanza ${esc(pc.importance || "Media")}.</strong>` : "<strong>No scena importante.</strong>"}</p>
         <p class="muted">${spoilerOn || !pc.has ? esc(pc.note || "") : "Resta fino alla fine dei titoli di coda: ne vale la pena. (Dettaglio nascosto: spoiler off.)"}</p></div>
       <div class="detail-box"><h4>Personaggi principali</h4>
-        ${chars.length ? `<div class="mini-list">${chars.map(c => `<button data-open-char="${c.id}">${esc(c.name)}${c.alias ? ` <span class="muted">· ${esc(c.alias)}</span>` : ""}</button>`).join("")}</div>` : `<p class="muted">—</p>`}</div>
+        ${chars.length ? miniCharButtons(chars, c => c.alias ? ` <span class="muted">· ${esc(c.alias)}</span>` : "") : `<p class="muted">—</p>`}</div>
     </div>
     ${(inn.length || out.length) ? `<h3 class="subhead">Collegamenti</h3>
       ${inn.map(l => connHtml(l, "in")).join("")}${out.map(l => connHtml(l, "out")).join("")}` : ""}
@@ -419,16 +447,17 @@ function openTitle(id) {
 }
 function openCharacter(id) {
   const c = charById.get(id); if (!c) return;
-  const [c1, c2] = c.colors || ["#e62429", "#2f6fed"];
   const rels = (c.relations || []).map(r => ({ ...r, person: charById.get(r.id) })).filter(r => r.person);
   openModal(`
-    <div class="hero-band" style="background:linear-gradient(135deg,${esc(c1)},${esc(c2)})">
-      <div style="display:flex;gap:16px;align-items:center;position:relative;z-index:1">
-        <span class="avatar" style="background:rgba(0,0,0,.35);margin:0">${symbolSvg(c.symbol)}<span class="initials">${esc(initials(c.name))}</span></span>
-        <div><h2 id="modalTitle">${esc(c.name)}</h2>${c.alias ? `<div class="orig" style="font-style:normal;font-weight:800">${esc(c.alias)}</div>` : ""}</div>
+    <div class="char-hero">
+      <div class="char-hero-portrait">${ART.portrait(c)}</div>
+      <div class="char-hero-copy">
+        <h2 id="modalTitle">${esc(c.name)}</h2>
+        ${c.alias ? `<div class="char-hero-alias">${esc(c.alias)}</div>` : ""}
+        <div class="meta"><span class="chip ${c.role === "Villain" ? "red" : "blue"}">${esc(c.role)}</span><span class="chip dark">${esc(c.group)}</span></div>
+        <p class="muted small">Illustrazione originale, non ufficiale.</p>
       </div>
     </div>
-    <div class="meta"><span class="chip ${c.role === "Villain" ? "red" : "blue"}">${esc(c.role)}</span><span class="chip dark">${esc(c.group)}</span></div>
     <p class="lead-sm"><strong>Poteri e abilità:</strong> ${esc(c.powers)}</p>
     <p><strong>Il suo percorso:</strong> ${esc(c.arc)}</p>
     <p class="muted">Prima apparizione (film/serie): ${esc(c.firstLabel)}</p>
@@ -436,7 +465,7 @@ function openCharacter(id) {
     <div class="detail-grid">
       <div class="detail-box"><h4>Titoli chiave</h4>${miniTitleButtons(c.titles)}</div>
       <div class="detail-box"><h4>Relazioni principali</h4>
-        ${rels.length ? `<div class="mini-list">${rels.map(r => `<button data-open-char="${r.id}">${esc(r.person.name)} <span class="muted">— ${esc(r.label)}</span></button>`).join("")}</div>` : `<p class="muted">—</p>`}</div>
+        ${rels.length ? `<div class="mini-list">${rels.map(r => `<button data-open-char="${r.id}"><span class="mini-thumb round">${ART.portrait(r.person)}</span><span>${esc(r.person.name)} <span class="muted">— ${esc(r.label)}</span></span></button>`).join("")}</div>` : `<p class="muted">—</p>`}</div>
     </div>
     <div class="card-foot"><button class="btn btn-red btn-small" id="charPathBtn">Percorso di visione: ${esc(c.alias || c.name)}</button></div>
   `);
@@ -457,9 +486,9 @@ function renderSearch(q) {
   const chars = CHARACTERS.filter(c => !nq || norm(c.name + " " + (c.alias || "")).includes(nq)).slice(0, 8);
   $("#searchResults").innerHTML =
     (titles.length ? `<h4 class="muted">Titoli</h4>` + titles.map(t =>
-      `<button class="search-hit" data-search-title="${t.id}"><span class="t-badge" style="background:${esc(t.color || "#e62429")};width:42px;height:42px;font-size:.8rem">${t.year}</span><span><strong>${esc(t.title)}</strong><br><span class="muted small">${esc(t.type)}${t.phase ? " · Fase " + t.phase : " · Altri universi"}</span></span></button>`).join("") : "") +
+      `<button class="search-hit" data-search-title="${t.id}"><span class="search-thumb">${ART.cover(t, leadChars(t)[0])}</span><span><strong>${esc(t.title)}</strong><br><span class="muted small">${esc(t.type)} · ${t.year}${t.phase ? " · Fase " + t.phase : " · Altri universi"}</span></span></button>`).join("") : "") +
     (chars.length ? `<h4 class="muted">Personaggi</h4>` + chars.map(c =>
-      `<button class="search-hit" data-search-char="${c.id}"><span class="avatar" style="width:42px;height:42px;border-radius:12px;margin:0;background:linear-gradient(145deg,${esc((c.colors || [])[0] || "#e62429")},${esc((c.colors || [])[1] || "#2f6fed")})">${symbolSvg(c.symbol)}</span><span><strong>${esc(c.name)}</strong>${c.alias ? ` · ${esc(c.alias)}` : ""}<br><span class="muted small">${esc(c.role)} · ${esc(c.group)}</span></span></button>`).join("") : "") +
+      `<button class="search-hit" data-search-char="${c.id}"><span class="search-thumb round">${ART.portrait(c)}</span><span><strong>${esc(c.name)}</strong>${c.alias ? ` · ${esc(c.alias)}` : ""}<br><span class="muted small">${esc(c.role)} · ${esc(c.group)}</span></span></button>`).join("") : "") +
     (!titles.length && !chars.length ? `<p class="muted">Nessun risultato per “${esc(q)}”.</p>` : "");
   $$("#searchResults [data-search-title]").forEach(b => b.addEventListener("click", () => { $("#searchOverlay").hidden = true; openTitle(b.dataset.searchTitle); }));
   $$("#searchResults [data-search-char]").forEach(b => b.addEventListener("click", () => { $("#searchOverlay").hidden = true; openCharacter(b.dataset.searchChar); }));
