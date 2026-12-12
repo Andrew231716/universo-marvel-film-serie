@@ -47,7 +47,7 @@ Controlla: id univoci, ordini di uscita/cronologico completi senza buchi, riferi
 ## Deploy
 
 Pubblicato su Vercel in produzione: https://universo-marvel-film-serie.vercel.app
-Il collegamento GitHub → Vercel (auto-deploy a ogni push su `main`) va attivato appena il repository `universo-marvel-film-serie` esiste sotto l'account GitHub del proprietario: l'app Muse su GitHub non ha il permesso di creare repository nuovi. `vercel.json` imposta header di sicurezza e CSP restrittiva (solo risorse locali).
+Repository GitHub: https://github.com/Andrew231716/universo-marvel-film-serie — il progetto Vercel è collegato a questo repository: ogni push sul branch `main` fa partire automaticamente un nuovo deploy di produzione (auto-deploy GitHub → Vercel attivo). `vercel.json` imposta header di sicurezza e CSP restrittiva (solo risorse locali).
 
 ## Fonti consultate (dicembre 2026)
 
