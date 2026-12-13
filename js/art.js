@@ -1,5 +1,5 @@
 "use strict";
-/* Illustrazioni RASTER originali generate per questa guida fan (v4).
+/* Illustrazioni RASTER originali generate per questa guida fan (v4.1).
    Nessun poster/fotogramma/logo ufficiale, nessun volto di attore.
    Ritratti dipinti in assets/portraits/<id>.webp;
    copertine e sfondi in assets/scenes/<tema>.webp. */
@@ -12,6 +12,13 @@
     "okoye","pepper-potts","happy-hogan","wong","valkyrie","maya-lopez",
     "john-walker","sylvie","mobius","cassie-lang","adam-warlock","sentry-bob",
     "simon-williams",
+    /* v4.1: eroi originali generici dipinti, ispirati ai ruoli (non artwork ufficiale) */
+    "tony-stark","steve-rogers","thor","bruce-banner","natasha-romanoff","clint-barton",
+    "nick-fury","loki","peter-parker","stephen-strange","wanda-maximoff","vision",
+    "sam-wilson","bucky-barnes","t-challa","shuri","carol-danvers","scott-lang",
+    "hope-van-dyne","hank-pym","peter-quill","gamora","drax","rocket","groot","mantis",
+    "nebula","yondu","thanos","ultron","killmonger","hela","vulture","mysterio",
+    "shang-chi","xialing",
   ]);
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const initials = name => String(name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();

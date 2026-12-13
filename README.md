@@ -8,7 +8,7 @@ Guida fan **non ufficiale**, in italiano semplice e mobile-first, ai **film e al
 
 - **Home immersiva** con grande illustrazione raster dipinta (eroi davanti a un portale cosmico sopra la città), percorso guidato «Da dove inizio?», statistiche e glossario in parole semplici.
 - **Timeline** MCU con doppio ordine (uscita / cronologico), filtri per fase e tipo, ricerca, «solo da vedere». Le collocazioni approssimative (serie, multiverso) sono segnalate.
-- **Personaggi**: griglia ricercabile e filtrabile (eroi, villain, alleati, anti-eroi) con **ritratti raster dipinti originali** per 35 personaggi e scheda dipinta a tema per gli altri 36 (in attesa di ritratto dedicato), schede con poteri, relazioni, prima apparizione e titoli chiave.
+- **Personaggi**: griglia ricercabile e filtrabile (eroi, villain, alleati, anti-eroi) con **ritratti raster dipinti** per tutti i 71 personaggi (35 ritratti dedicati e 36 eroi originali generici ispirati ai ruoli dei protagonisti), schede con poteri, relazioni, prima apparizione e titoli chiave.
 - **Collegamenti**: mappa interattiva + elenco accessibile (gemme, personaggi ponte, eventi, post-credit, setup/payoff), spiegati in italiano semplice.
 - **Fasi & Saghe**: Saga dell'Infinito (Fasi 1–3) e Saga del Multiverso (Fasi 4–6), con obiettivo narrativo e titoli.
 - **Percorsi di visione**: prima volta, cronologico, essenziale, per personaggio; checklist «visto» con progresso in `localStorage` e reset.
@@ -32,7 +32,7 @@ Sito statico vanilla HTML/CSS/JS, nessuna chiave API, nessun backend, nessuna di
 - `index.html` — struttura e sezioni
 - `css/style.css` — tema cinematografico originale (rosso/nero/oro/blu, pannelli, sfondi di sezione raster)
 - `js/art.js` — selezione illustrazioni raster: hero, ritratti personaggi, copertine per tema
-- `assets/` — artwork WebP ottimizzato salvato come testo base64 (`.webp.b64`, decodificato in Blob URL da `js/art.js`; il connettore GitHub accetta solo file UTF-8): `hero.webp.b64`, `portraits/` (35 ritratti dipinti), `scenes/` (16 scene + nebula)
+- `assets/` — artwork WebP ottimizzato salvato come testo base64 (`.webp.b64`, decodificato in Blob URL da `js/art.js`; il connettore GitHub accetta solo file UTF-8): `hero.webp.b64`, `portraits/` (71 ritratti dipinti), `scenes/` (16 scene + nebula)
 - `js/app.js` — logica (navigazione, filtri, grafo SVG, modal, localStorage)
 - `js/data-titles.js` — titoli e fasi
 - `js/data-people.js` — personaggi e collegamenti
@@ -67,7 +67,7 @@ Solo per verificare elenco, fasi e date di uscita; nessun testo è stato copiato
 
 ## Limiti noti
 
-- Illustrazioni raster dipinte originali generate per questa guida: niente immagini ufficiali, per scelta e per copyright. I personaggi sono evocati da costume, colori e accessori, senza ritratti degli attori. 36 personaggi hanno per ora una scheda dipinta a tema invece del ritratto dedicato.
+- Illustrazioni raster dipinte originali generate per questa guida: niente immagini ufficiali, per scelta e per copyright. I personaggi sono evocati da costume, colori e accessori, senza ritratti degli attori. Per i 36 protagonisti i ritratti sono eroi originali generici dipinti, ispirati ai ruoli e non artwork ufficiale.
 - Ordine cronologico: alcune serie e i titoli del multiverso hanno collocazione approssimativa (segnalata nell'app).
 - «Altri universi» è una selezione dei principali titoli non-MCU, non un catalogo esaustivo di ogni produzione Marvel storica.
 - Progresso salvato sul dispositivo (localStorage), non sincronizzato tra dispositivi: usa Esporta/Importa backup nei Percorsi per spostarlo.
