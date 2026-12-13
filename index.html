@@ -34,10 +34,19 @@
   </nav>
   <div class="top-actions">
     <button id="searchBtn" class="icon-btn" aria-label="Cerca titoli e personaggi">⌕ <span>Cerca</span></button>
-    <label class="spoiler-toggle" title="Mostra o nascondi le note con spoiler">
-      <input type="checkbox" id="spoilerToggle">
-      <span class="switch" aria-hidden="true"></span>
-      <span class="spoiler-label">Spoiler</span>
+    <label class="top-select">Spoiler
+      <select id="spoilerLevel" aria-label="Livello spoiler">
+        <option value="nessuno">Nessuno</option>
+        <option value="leggeri">Leggeri</option>
+        <option value="completi">Completi</option>
+      </select>
+    </label>
+    <label class="top-select">Testo
+      <select id="textSize" aria-label="Dimensione del testo">
+        <option value="piccolo">Piccolo</option>
+        <option value="normale">Normale</option>
+        <option value="grande">Grande</option>
+      </select>
     </label>
   </div>
 </header>
@@ -111,6 +120,15 @@
       <select id="filterType" aria-label="Filtra per tipo"><option value="">Film e serie</option><option>Film</option><option>Serie</option><option>Speciale</option><option>Animazione</option></select>
       <input id="filterSearch" type="search" placeholder="Cerca un titolo…" aria-label="Cerca nella timeline">
       <label class="check-inline"><input type="checkbox" id="filterUnwatched"> Solo da vedere</label>
+      <select id="filterDuration" aria-label="Filtra per durata">
+        <option value="">Qualsiasi durata</option>
+        <option value="brevi">Brevi (fino a 2 ore)</option>
+        <option value="medi">Medi (2–3 ore)</option>
+        <option value="lunghi">Lunghi (oltre 3 ore, serie incluse)</option>
+      </select>
+      <select id="filterCharacter" aria-label="Filtra per personaggio"><option value="">Qualsiasi personaggio</option></select>
+      <label class="check-inline"><input type="checkbox" id="filterPostCredit"> Solo post-credit importanti</label>
+      <button id="filterReset" class="btn btn-ghost btn-small" type="button">Azzera filtri</button>
     </div>
     <p id="timelineCount" class="muted" aria-live="polite"></p>
     <div id="timelineList" class="timeline"></div>
@@ -164,10 +182,11 @@
       <div class="progress-bar" role="progressbar" aria-label="Progresso totale" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBarWrap"><div id="progressBar"></div></div>
       <button id="resetProgress" class="btn btn-ghost btn-small">Azzera progresso</button>
     </div>
+    <div id="statsBox" class="stats-box" aria-live="polite"></div>
     <div class="backup-box">
       <div>
         <h3>Backup del progresso</h3>
-        <p class="muted">Salva un file con titoli visti, percorso scelto, spoiler, record quiz e piano maratona. Se cambi telefono, lo reimporti qui e ritrovi tutto.</p>
+        <p class="muted">Salva un file con titoli visti, episodi, percorso scelto, livello spoiler, dimensione testo, record quiz e piano maratona. Se cambi telefono, lo reimporti qui e ritrovi tutto.</p>
       </div>
       <div class="backup-actions">
         <button id="exportBtn" class="btn btn-ghost btn-small">⬇ Esporta backup</button>
@@ -235,7 +254,7 @@
 <footer>
   <div class="footer-logo"><img data-raster="assets/logo.webp.b64" alt="" loading="lazy" width="512" height="512"><div class="hero-wordmark"><span>UNIVERSO <strong>MARVEL</strong></span><small>FILM &amp; SERIE</small></div></div>
   <p><strong>Universo Marvel — Film &amp; Serie</strong> è un progetto fan non ufficiale, gratuito e senza pubblicità. Non è affiliato a Marvel, Disney o Sony. Tutti i nomi di personaggi e titoli appartengono ai rispettivi proprietari. Testi e illustrazioni dipinte di questa guida sono originali, creati per Andrea; nessun poster, logo, fotogramma o artwork ufficiale è utilizzato.</p>
-  <p class="muted">Copertura: film MCU e serie Disney+ usciti fino a dicembre 2026, più i principali titoli Marvel di altri universi. I titoli futuri sono segnati “in arrivo” solo se annunciati con data. <span id="buildMarker">v5.0 · nuovo logo e restyling completo: design cinematografico, layout e grafica rinnovati</span></p>
+  <p class="muted">Copertura: film MCU e serie Disney+ usciti fino a dicembre 2026, più i principali titoli Marvel di altri universi. I titoli futuri sono segnati “in arrivo” solo se annunciati con data. <span id="buildMarker">v5.1 · pacchetto consigliato: spoiler a livelli, filtri timeline, episodi segnabili, statistiche e testo regolabile</span></p>
 </footer>
 
 <nav class="bottomnav" aria-label="Navigazione rapida">

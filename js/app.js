@@ -18,7 +18,36 @@ const store = {
   set spoiler(v) { try { localStorage.setItem("um-spoiler", v ? "1" : "0"); } catch {} },
 };
 let watched = store.watched;
-let spoilerOn = store.spoiler;
+/* Livelli spoiler: nessuno (default sicuro) / leggeri / completi.
+   Migrazione dal vecchio interruttore: on -> completi, off -> leggeri. */
+let spoilerLevel = (() => {
+  try {
+    const v = localStorage.getItem("um-spoiler-level");
+    if (["nessuno", "leggeri", "completi"].includes(v)) return v;
+    const old = localStorage.getItem("um-spoiler");
+    if (old === "1") return "completi";
+    if (old === "0") return "leggeri";
+  } catch {}
+  return "nessuno";
+})();
+let spoilerOn = spoilerLevel === "completi";
+const spoilerNone = () => spoilerLevel === "nessuno";
+let textSize = (() => { try { const v = localStorage.getItem("um-text-size"); return ["piccolo", "normale", "grande"].includes(v) ? v : "normale"; } catch { return "normale"; } })();
+function applyTextSize() { document.documentElement.dataset.text = textSize; }
+let episodes = (() => { try { const o = JSON.parse(localStorage.getItem("um-episodes") || "{}"); return (o && typeof o === "object" && !Array.isArray(o)) ? o : {}; } catch { return {}; } })();
+function saveEpisodes() { try { localStorage.setItem("um-episodes", JSON.stringify(episodes)); } catch {} }
+function episodeCount(t) {
+  const m = String(t.duration || "").match(/(\d+)\s*episodi/);
+  return m ? +m[1] : null;
+}
+const isEpisodic = t => ["Serie", "Animazione"].includes(t.type) && episodeCount(t) != null;
+function seenEpisodes(t) {
+  const total = episodeCount(t);
+  if (total == null) return 0;
+  if (watched.has(t.id) && !Array.isArray(episodes[t.id])) return total;
+  return (episodes[t.id] || []).filter(n => Number.isInteger(n) && n >= 1 && n <= total).length;
+}
+let currentModalTitle = null, currentModalChar = null, charOrder = "release";
 const savedOrder = (() => { try { return localStorage.getItem("um-order"); } catch { return null; } })();
 let order = savedOrder === "chrono" ? "chrono" : "release";
 const savedPath = (() => { try { return localStorage.getItem("um-path"); } catch { return null; } })();
@@ -30,6 +59,9 @@ const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const norm = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
+const synopsisText = t => spoilerNone() ? "Sinossi nascosta (spoiler: Nessuno). Alzala a Leggeri in alto per leggerla." : t.synopsis;
+const whyText = t => spoilerNone() ? "Importanza nella saga nascosta a questo livello spoiler." : t.why;
+const powersText = c => spoilerNone() ? "Poteri e abilità nascosti (spoiler: Nessuno)." : c.powers;
 const initials = name => name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
 
 /* ---------- Navigazione ---------- */
@@ -101,8 +133,9 @@ function titleCard(t, posLabel) {
     <h3>${esc(t.title)}</h3>
     ${t.original && norm(t.original) !== norm(t.title) ? `<div class="orig">${esc(t.original)}</div>` : ""}
     <div class="meta">${metaChips(t)}</div>
-    <p>${esc(t.synopsis)}</p>
-    <p class="why"><strong>Perché conta:</strong> ${esc(t.why)}</p>
+    <p>${esc(synopsisText(t))}</p>
+    <p class="why"><strong>Perché conta:</strong> ${esc(whyText(t))}</p>
+    ${isEpisodic(t) ? `<p class="muted small">Episodi visti: ${seenEpisodes(t)}/${episodeCount(t)}</p>` : ""}
     ${t.approx ? `<p class="approx">◐ Collocazione cronologica approssimativa${t.chronoLabel ? " · " + esc(t.chronoLabel) : ""}</p>` : (t.chronoLabel ? `<p class="muted small">Nella storia: ${esc(t.chronoLabel)}</p>` : "")}
     <div class="card-foot">${watchedBtn(t)}<span class="muted small">Tocca per dettagli e collegamenti →</span></div>
     </div>
@@ -113,9 +146,17 @@ document.addEventListener("click", e => {
   if (w) {
     e.stopPropagation();
     const id = w.dataset.watched;
-    watched.has(id) ? watched.delete(id) : watched.add(id);
+    const t = byId.get(id);
+    if (watched.has(id)) {
+      watched.delete(id);
+      if (t && isEpisodic(t)) { episodes[id] = []; saveEpisodes(); }
+    } else {
+      watched.add(id);
+      if (t && isEpisodic(t)) { episodes[id] = Array.from({ length: episodeCount(t) }, (_, i) => i + 1); saveEpisodes(); }
+    }
     store.watched = watched;
     refreshWatchedUI();
+    if (currentModalTitle === id && !$("#modal").hidden) openTitle(id);
     return;
   }
   const card = e.target.closest("[data-open-title]");
@@ -129,23 +170,33 @@ document.addEventListener("keydown", e => {
   }
   if (e.key === "Escape") { closeModal(); $("#searchOverlay").hidden = true; }
 });
-function refreshWatchedUI() { renderTimeline(); renderPath(); renderPhases(); renderAltri(); updateProgress(); renderContinue(); renderPlannerSaved(); }
+function refreshWatchedUI() { renderTimeline(); renderPath(); renderPhases(); renderAltri(); updateProgress(); renderContinue(); renderPlannerSaved(); renderStats(); }
 
 /* ---------- Timeline ---------- */
 function renderTimeline() {
   const phase = $("#filterPhase").value, type = $("#filterType").value;
   const q = norm($("#filterSearch").value), onlyNew = $("#filterUnwatched").checked;
+  const dur = $("#filterDuration")?.value || "", ch = $("#filterCharacter")?.value || "";
+  const onlyPc = $("#filterPostCredit")?.checked;
+  const durOk = t => {
+    if (!dur) return true;
+    const d = durationMin(t);
+    if (d == null) return false;
+    return dur === "brevi" ? d <= 120 : dur === "medi" ? (d > 120 && d <= 180) : d > 180;
+  };
   let list = [...mcu].sort((a, b) => a[order] - b[order]);
   list = list.filter(t =>
     (!phase || t.phase === +phase) && (!type || t.type === type) &&
-    (!onlyNew || !watched.has(t.id)) &&
+    (!onlyNew || !watched.has(t.id)) && durOk(t) &&
+    (!ch || (t.characters || []).includes(ch)) &&
+    (!onlyPc || (t.postCredit?.has && ["Alta", "Media"].includes(t.postCredit.importance))) &&
     (!q || norm(t.title + " " + (t.original || "")).includes(q)));
   $("#timelineCount").textContent = `${list.length} titoli · ${order === "release" ? "ordine di uscita" : "ordine cronologico nella storia"}`;
   $("#timelineList").innerHTML = list.map((t, i) => `
     <div class="t-item">
       <div class="t-badge" style="background:${esc(t.color || "#e62429")}">${i + 1}<small>${t.year}</small></div>
       ${titleCard(t, order === "release" ? `Uscita n. ${t.release}` : `Nella storia: ${t.chronoLabel || ""}`)}
-    </div>`).join("") || `<p class="muted">Nessun titolo con questi filtri. Prova a togliere qualche filtro.</p>`;
+    </div>`).join("") || `<p class="muted">Nessun titolo con questi filtri. Tocca «Azzera filtri» per ripartire.</p>`;
 }
 function setOrder(o) {
   order = o;
@@ -166,7 +217,7 @@ function charCard(c) {
     <h3>${esc(c.name)}</h3>
     ${c.alias ? `<div class="alias">${esc(c.alias)}</div>` : ""}
     <div class="meta"><span class="chip ${c.role === "Villain" ? "red" : c.role === "Eroe" ? "blue" : "dark"}">${esc(c.role)}</span><span class="chip dark">${esc(c.group)}</span></div>
-    <p>${esc(c.powers)}</p>
+    <p>${esc(powersText(c))}</p>
     <p class="muted small">Prima apparizione: ${esc(c.firstLabel)}</p>
     </span>
   </button>`;
@@ -190,11 +241,15 @@ function connectionsOf(id) {
 function connHtml(l, dir) {
   const other = byId.get(dir === "out" ? l.to : l.from);
   if (!other) return "";
+  if (spoilerNone()) return `<div class="conn"><span class="chip gold">${esc(l.type)}</span>
+    <p><strong>${dir === "out" ? "→ Prepara" : "← Arriva da"}:</strong>
+    <button class="linklike" data-open-title="${other.id}">${esc(other.title)}</button></p>
+    <p class="muted">Dettaglio del collegamento nascosto (spoiler: Nessuno).</p></div>`;
   return `<div class="conn">
     <span class="chip gold">${esc(l.type)}</span>
     <p><strong>${dir === "out" ? "→ Prepara" : "← Arriva da"}:</strong>
     <button class="linklike" data-open-title="${other.id}">${esc(other.title)}</button> — ${esc(l.label)}</p>
-    <p class="muted">${esc(l.explain)}</p></div>`;
+    ${spoilerOn ? `<p class="muted">${esc(l.explain)}</p>` : `<p class="muted">Spiegazione completa nascosta: alza lo spoiler a Completi per leggerla.</p>`}</div>`;
 }
 function renderGraph() {
   const counts = new Map();
@@ -241,7 +296,7 @@ function selectGraphTitle(id) {
   const [glead, gsecond] = leadChars(t);
   $("#graphDetail").innerHTML = `<div class="detail-cover">${ART.cover(t, glead, gsecond)}</div><h3>${esc(t.title)}</h3>
     <div class="meta">${metaChips(t)}</div>
-    <p>${esc(t.why)}</p>
+    <p>${esc(whyText(t))}</p>
     ${inn.length ? `<h4 class="muted">Da dove arrivano i fili</h4>${inn.map(l => connHtml(l, "in")).join("")}` : ""}
     ${out.length ? `<h4 class="muted">Dove portano i fili</h4>${out.map(l => connHtml(l, "out")).join("")}` : ""}
     ${!inn.length && !out.length ? `<p class="muted">Nessun collegamento registrato per questo titolo.</p>` : ""}
@@ -261,7 +316,7 @@ function renderLinkList() {
       <div class="link-covers"><span>${ART.cover(a, la)}</span><span class="link-arrow" aria-hidden="true">→</span><span>${ART.cover(b, lb)}</span></div>
       <span class="chip gold">${esc(l.type)}</span>
       <p class="route"><button class="linklike" data-open-title="${a.id}">${esc(a.title)}</button><span class="arrow">→</span><button class="linklike" data-open-title="${b.id}">${esc(b.title)}</button></p>
-      <p><strong>${esc(l.label)}</strong></p><p>${esc(l.explain)}</p></article>`;
+      ${spoilerNone() ? `<p class="muted">Dettaglio nascosto (spoiler: Nessuno).</p>` : `<p><strong>${esc(l.label)}</strong></p>${spoilerOn ? `<p>${esc(l.explain)}</p>` : `<p class="muted">Spiegazione completa nascosta (spoiler: Leggeri).</p>`}`}</article>`;
   }).join("") || `<p class="muted">Nessun collegamento con questi filtri.</p>`;
 }
 
@@ -349,7 +404,7 @@ function openModal(html) {
   $("#modal").hidden = false;
   $("#modalClose").focus();
 }
-function closeModal() { $("#modal").hidden = true; }
+function closeModal() { $("#modal").hidden = true; currentModalTitle = null; currentModalChar = null; }
 $("#modalClose").addEventListener("click", closeModal);
 $("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
 
@@ -357,7 +412,19 @@ function spoilerBlock(text) {
   if (!text) return "";
   return spoilerOn
     ? `<div class="spoiler-box"><strong>⚠ Spoiler:</strong> ${esc(text)}</div>`
-    : `<div class="spoiler-box"><strong>⚠ Nota con spoiler nascosta.</strong> Attiva l'interruttore “Spoiler” in alto se vuoi leggerla.</div>`;
+    : `<div class="spoiler-box"><strong>⚠ Nota con spoiler nascosta.</strong> Imposta Spoiler su “Completi” in alto se vuoi leggerla.</div>`;
+}
+function episodesHtml(t) {
+  if (!["Serie", "Animazione"].includes(t.type)) return "";
+  const total = episodeCount(t);
+  if (total == null) return `<div class="detail-box episodes-box"><h4>Episodi</h4><p class="muted">Numero di episodi non ancora confermato nella guida: per ora segna la serie come vista quando l'hai finita.</p></div>`;
+  const seen = new Set(episodes[t.id] || (watched.has(t.id) ? Array.from({ length: total }, (_, i) => i + 1) : []));
+  return `<div class="detail-box episodes-box"><h4>Episodi visti: ${seen.size}/${total}</h4>
+    <p class="muted small">${esc(t.duration)}. Tocca un episodio per segnarlo. Se li segni tutti, la serie diventa “Vista”.</p>
+    <div class="episode-grid">${Array.from({ length: total }, (_, i) => i + 1).map(n =>
+      `<button class="episode-btn ${seen.has(n) ? "on" : ""}" data-episode="${t.id}:${n}" aria-pressed="${seen.has(n)}">${seen.has(n) ? "✓ " : ""}Ep. ${n}</button>`).join("")}</div>
+    <div class="hero-cta"><button class="btn btn-ghost btn-small" data-episodes-all="${t.id}">Segna tutti</button>
+    <button class="btn btn-ghost btn-small" data-episodes-none="${t.id}">Azzera episodi</button></div></div>`;
 }
 function miniTitleButtons(ids) {
   const list = (ids || []).map(id => byId.get(id)).filter(Boolean);
@@ -370,6 +437,7 @@ function miniCharButtons(list, labelFn) {
 }
 function openTitle(id) {
   const t = byId.get(id); if (!t) return;
+  currentModalTitle = id; currentModalChar = null;
   const { out, inn } = connectionsOf(id);
   const chars = (t.characters || []).map(cid => charById.get(cid)).filter(Boolean);
   const pc = t.postCredit || {};
@@ -379,18 +447,19 @@ function openTitle(id) {
     <h2 id="modalTitle" class="modal-title">${esc(t.title)}</h2>
     ${t.original && norm(t.original) !== norm(t.title) ? `<div class="orig muted">${esc(t.original)}</div>` : ""}
     <div class="meta">${metaChips(t)}<span class="chip dark">${esc(t.saga)}</span></div>
-    <p class="lead-sm">${esc(t.synopsis)}</p>
-    <p class="why"><strong>Perché è importante:</strong> ${esc(t.why)}</p>
+    <p class="lead-sm">${esc(synopsisText(t))}</p>
+    <p class="why"><strong>Perché è importante:</strong> ${esc(whyText(t))}</p>
     ${recapHtml(t)}
     <p class="muted">Nella storia: ${esc(t.chronoLabel || "—")}${t.approx ? " (collocazione approssimativa)" : ""} · Ordine di uscita MCU n. ${t.universe === "MCU" ? t.release : "— (altro universo)"}</p>
     ${spoilerBlock(t.spoiler)}
     <div class="card-foot">${watchedBtn(t)}</div>
+    ${episodesHtml(t)}
     <div class="detail-grid">
       <div class="detail-box"><h4>Guarda prima</h4>${miniTitleButtons(t.before)}</div>
       <div class="detail-box"><h4>Poi continua con</h4>${miniTitleButtons(t.after)}</div>
       <div class="detail-box"><h4>Scena post-credit</h4>
         <p>${pc.has ? `<strong>Sì — importanza ${esc(pc.importance || "Media")}.</strong>` : "<strong>No scena importante.</strong>"}</p>
-        <p class="muted">${spoilerOn || !pc.has ? esc(pc.note || "") : "Resta fino alla fine dei titoli di coda: ne vale la pena. (Dettaglio nascosto: spoiler off.)"}</p></div>
+        <p class="muted">${spoilerOn || !pc.has ? esc(pc.note || "") : "Resta fino alla fine dei titoli di coda: ne vale la pena. (Dettaglio nascosto a questo livello spoiler.)"}</p></div>
       <div class="detail-box"><h4>Personaggi principali</h4>
         ${chars.length ? miniCharButtons(chars, c => c.alias ? ` <span class="muted">· ${esc(c.alias)}</span>` : "") : `<p class="muted">—</p>`}</div>
     </div>
@@ -399,8 +468,14 @@ function openTitle(id) {
   `);
   $("#modal").scrollTop = 0;
 }
+function charWatchList(c) {
+  const ids = new Set([...(c.titles || []), ...TITLES.filter(t => (t.characters || []).includes(c.id)).map(t => t.id)]);
+  return [...ids].map(id => byId.get(id)).filter(Boolean)
+    .sort((x, y) => charOrder === "chrono" ? ((x.chrono || 999) - (y.chrono || 999)) : ((x.release || 999) - (y.release || 999)));
+}
 function openCharacter(id) {
   const c = charById.get(id); if (!c) return;
+  currentModalChar = id; currentModalTitle = null;
   const rels = (c.relations || []).map(r => ({ ...r, person: charById.get(r.id) })).filter(r => r.person);
   openModal(`
     <div class="char-hero">
@@ -412,8 +487,8 @@ function openCharacter(id) {
         <p class="muted small">Illustrazione originale, non ufficiale.</p>
       </div>
     </div>
-    <p class="lead-sm"><strong>Poteri e abilità:</strong> ${esc(c.powers)}</p>
-    <p><strong>Il suo percorso:</strong> ${esc(c.arc)}</p>
+    <p class="lead-sm"><strong>Poteri e abilità:</strong> ${esc(powersText(c))}</p>
+    <p><strong>Il suo percorso:</strong> ${spoilerNone() ? "Nascosto a questo livello spoiler: alza a Leggeri per leggerlo." : esc(c.arc)}</p>
     <p class="muted">Prima apparizione (film/serie): ${esc(c.firstLabel)}</p>
     ${spoilerBlock(c.spoiler)}
     <div class="detail-grid">
@@ -421,8 +496,21 @@ function openCharacter(id) {
       <div class="detail-box"><h4>Relazioni principali</h4>
         ${rels.length ? `<div class="mini-list">${rels.map(r => `<button data-open-char="${r.id}"><span class="mini-thumb round">${ART.portrait(r.person)}</span><span>${esc(r.person.name)} <span class="muted">— ${esc(r.label)}</span></span></button>`).join("")}</div>` : `<p class="muted">—</p>`}</div>
     </div>
+    <h3 class="subhead">Guardalo in quest'ordine</h3>
+    <div class="segmented" role="group" aria-label="Ordine dei titoli del personaggio">
+      <button class="seg ${charOrder === "release" ? "active" : ""}" data-char-order="release">Ordine di uscita</button>
+      <button class="seg ${charOrder === "chrono" ? "active" : ""}" data-char-order="chrono">Ordine cronologico</button>
+    </div>
+    <ol class="path-list char-watch">${charWatchList(c).map((t, i) => `
+      <li class="${watched.has(t.id) ? "done" : ""}"><span class="path-num">${watched.has(t.id) ? "✓" : i + 1}</span>
+      <span class="path-cover">${ART.cover(t, leadChars(t)[0])}</span>
+      <div class="path-main"><button class="title-link" data-open-title="${t.id}">${esc(t.title)}</button>
+      <div class="meta">${metaChips(t)}</div>
+      ${isEpisodic(t) ? `<p class="muted small" style="margin:0">Episodi: ${seenEpisodes(t)}/${episodeCount(t)}</p>` : ""}</div>
+      ${watchedBtn(t)}</li>`).join("")}</ol>
     <div class="card-foot"><button class="btn btn-red btn-small" id="charPathBtn">Percorso di visione: ${esc(c.alias || c.name)}</button></div>
   `);
+  $$("#modalContent [data-char-order]").forEach(b => b.addEventListener("click", () => { charOrder = b.dataset.charOrder; openCharacter(id); }));
   $("#modal").scrollTop = 0;
   $("#charPathBtn")?.addEventListener("click", () => {
     closeModal();
@@ -450,8 +538,13 @@ function renderSearch(q) {
 
 /* ---------- Init ---------- */
 function init() {
-  $("#spoilerToggle").checked = spoilerOn;
-  $("#spoilerToggle").addEventListener("change", e => { spoilerOn = e.target.checked; store.spoiler = spoilerOn; closeModal(); });
+  applyTextSize();
+  const spSel = $("#spoilerLevel"), txSel = $("#textSize");
+  if (spSel) { spSel.value = spoilerLevel; spSel.addEventListener("change", e => setSpoilerLevel(e.target.value)); }
+  if (txSel) { txSel.value = textSize; txSel.addEventListener("change", e => {
+    textSize = e.target.value; applyTextSize();
+    try { localStorage.setItem("um-text-size", textSize); } catch {}
+  }); }
   $("#searchBtn").addEventListener("click", openSearch);
   $("#searchClose").addEventListener("click", () => $("#searchOverlay").hidden = true);
   $("#searchOverlay").addEventListener("click", e => { if (e.target.id === "searchOverlay") e.target.hidden = true; });
@@ -461,7 +554,16 @@ function init() {
     PHASES.map(p => `<option value="${p.phase}">Fase ${p.phase} (${esc(p.years)})</option>`).join("");
   $("#orderRelease").addEventListener("click", () => setOrder("release"));
   $("#orderChrono").addEventListener("click", () => setOrder("chrono"));
-  ["filterPhase", "filterType", "filterUnwatched"].forEach(id => $("#" + id).addEventListener("change", renderTimeline));
+  $("#filterCharacter").innerHTML = `<option value="">Qualsiasi personaggio</option>` +
+    [...CHARACTERS].sort((x, y) => x.name.localeCompare(y.name, "it"))
+      .map(c => `<option value="${c.id}">${esc(c.name)}${c.alias ? " · " + esc(c.alias) : ""}</option>`).join("");
+  ["filterPhase", "filterType", "filterUnwatched", "filterDuration", "filterCharacter", "filterPostCredit"]
+    .forEach(id => $("#" + id).addEventListener("change", renderTimeline));
+  $("#filterReset").addEventListener("click", () => {
+    ["filterPhase", "filterType", "filterDuration", "filterCharacter"].forEach(id => $("#" + id).value = "");
+    $("#filterSearch").value = ""; $("#filterUnwatched").checked = false; $("#filterPostCredit").checked = false;
+    renderTimeline();
+  });
   $("#filterSearch").addEventListener("input", renderTimeline);
 
   const groups = [...new Set(CHARACTERS.map(c => c.group))].sort();
@@ -603,6 +705,14 @@ const LINK_GENERIC = {
 };
 function recapHtml(t) {
   const points = [];
+  if (spoilerNone()) {
+    const before0 = (t.before || []).map(id => byId.get(id)).filter(Boolean);
+    before0.slice(0, 2).forEach(b => points.push(`Se puoi, guarda prima «${b.title}».`));
+    if (t.postCredit?.has) points.push("Resta fino alla fine dei titoli di coda.");
+    if (!points.length) points.push("Puoi iniziare senza sapere altro: i dettagli sono nascosti a questo livello spoiler.");
+    return `<div class="recap-box"><h3>⏱ Prima di guardarlo: ricorda</h3><ul>${points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>
+      <p class="muted small">Recap minimo (spoiler: Nessuno).</p></div>`;
+  }
   if (RECAP_CURATED[t.id]) points.push(...RECAP_CURATED[t.id]);
   const before = (t.before || []).map(id => byId.get(id)).filter(Boolean);
   if (!points.length && !before.length && t.universe === "MCU" && t.release <= 2)
@@ -632,7 +742,7 @@ function recapHtml(t) {
   if (!finalPoints.length) return "";
   return `<div class="recap-box"><h3>⏱ Prima di guardarlo: ricorda</h3>
     <ul>${finalPoints.map(p => `<li>${esc(p)}</li>`).join("")}</ul>
-    ${spoilerOn ? "" : `<p class="muted small">Recap senza spoiler pesanti. Attiva “Spoiler” in alto per i dettagli dei collegamenti.</p>`}
+    ${spoilerOn ? "" : `<p class="muted small">Recap senza spoiler pesanti. Imposta Spoiler su “Completi” in alto per i dettagli dei collegamenti.</p>`}
   </div>`;
 }
 
@@ -773,7 +883,7 @@ function makeQuiz() {
     const wrong = pickN(films, 3, right);
     add({ text: `«${from.title}» prepara o si collega soprattutto a quale titolo? (tipo: ${l.type})`,
       options: shuffle([right, ...wrong].map(t => t.title)), answer: right.title,
-      explain: spoilerOn ? `${l.label}: ${l.explain}` : `È un collegamento di tipo «${l.type}». Attiva Spoiler per il dettaglio.` });
+      explain: spoilerOn ? `${l.label}: ${l.explain}` : `È un collegamento di tipo «${l.type}». Imposta Spoiler su Completi per il dettaglio.` });
   });
   /* post-credit */
   shuffle(watchableMcu().filter(t => t.postCredit)).slice(0, 1).forEach(t => {
@@ -864,12 +974,15 @@ function renderQuiz() {
 function backupData() {
   return {
     app: "universo-marvel-film-serie",
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     watched: [...watched],
     path: currentPath,
     order,
     spoiler: spoilerOn,
+    spoilerLevel,
+    textSize,
+    episodes,
     quizBest: lsGet("um-quiz-best", null),
     planner: plannerPrefs,
   };
@@ -877,7 +990,7 @@ function backupData() {
 function validateBackup(obj) {
   if (!obj || typeof obj !== "object" || Array.isArray(obj)) return { error: "Il file non contiene un backup valido." };
   if (obj.app !== "universo-marvel-film-serie") return { error: "Questo file non è un backup di Universo Marvel — Film & Serie." };
-  if (obj.version !== 1) return { error: `Versione backup non supportata (${obj.version}).` };
+  if (![1, 2].includes(obj.version)) return { error: `Versione backup non supportata (${obj.version}).` };
   if (!Array.isArray(obj.watched) || obj.watched.some(x => typeof x !== "string"))
     return { error: "Elenco dei titoli visti non valido." };
   const known = obj.watched.filter(id => byId.has(id));
@@ -894,15 +1007,30 @@ function validateBackup(obj) {
       planIds: Array.isArray(obj.planner.planIds) ? obj.planner.planIds.filter(id => byId.has(id)) : null,
     };
   }
-  return { data: { watched: known, unknown, path, order: ord, spoiler: !!obj.spoiler, quizBest, planner, exportedAt: obj.exportedAt || null } };
+  const spoilerLevelIn = ["nessuno", "leggeri", "completi"].includes(obj.spoilerLevel)
+    ? obj.spoilerLevel : (obj.spoiler ? "completi" : "leggeri");
+  const textSizeIn = ["piccolo", "normale", "grande"].includes(obj.textSize) ? obj.textSize : "normale";
+  const episodesIn = {};
+  if (obj.episodes && typeof obj.episodes === "object" && !Array.isArray(obj.episodes)) {
+    for (const [id, arr] of Object.entries(obj.episodes)) {
+      const t = byId.get(id);
+      if (t && isEpisodic(t) && Array.isArray(arr))
+        episodesIn[id] = [...new Set(arr.filter(n => Number.isInteger(n) && n >= 1 && n <= episodeCount(t)))].sort((x, y) => x - y);
+    }
+  }
+  return { data: { watched: known, unknown, path, order: ord, spoiler: !!obj.spoiler, spoilerLevel: spoilerLevelIn, textSize: textSizeIn, episodes: episodesIn, quizBest, planner, exportedAt: obj.exportedAt || null } };
 }
 function applyBackup(d) {
   watched = new Set(d.watched);
   store.watched = watched;
   currentPath = d.path;
-  spoilerOn = d.spoiler;
-  store.spoiler = spoilerOn;
-  $("#spoilerToggle").checked = spoilerOn;
+  episodes = d.episodes || {};
+  saveEpisodes();
+  textSize = d.textSize || "normale";
+  applyTextSize();
+  try { localStorage.setItem("um-text-size", textSize); } catch {}
+  const tx = $("#textSize"); if (tx) tx.value = textSize;
+  setSpoilerLevel(d.spoilerLevel || (d.spoiler ? "completi" : "leggeri"));
   if (d.quizBest != null) lsSet("um-quiz-best", d.quizBest);
   if (d.planner) { plannerPrefs = d.planner; lsSet("um-planner", plannerPrefs); initPlanner(); }
   setOrder(d.order);
@@ -944,7 +1072,7 @@ function initBackup() {
         <h4>Anteprima importazione</h4>
         <ul>
           <li><strong>${data.watched.length}</strong> titoli visti${data.unknown ? ` (${data.unknown} non riconosciuti, verranno ignorati)` : ""}</li>
-          <li>Percorso: ${esc(data.path)} · ordine timeline: ${data.order === "chrono" ? "cronologico" : "di uscita"} · spoiler: ${data.spoiler ? "attivi" : "nascosti"}</li>
+          <li>Percorso: ${esc(data.path)} · ordine timeline: ${data.order === "chrono" ? "cronologico" : "di uscita"} · spoiler: ${esc(data.spoilerLevel)} · testo: ${esc(data.textSize)} · episodi segnati: ${Object.values(data.episodes || {}).reduce((s, x) => s + x.length, 0)}</li>
           <li>Record quiz: ${data.quizBest != null ? data.quizBest + "/10" : "nessuno"} · piano maratona: ${data.planner?.planIds?.length ? data.planner.planIds.length + " titoli" : "nessuno"}</li>
           ${data.exportedAt ? `<li class="muted">Backup creato il ${esc(new Date(data.exportedAt).toLocaleString("it-IT"))}</li>` : ""}
         </ul>
@@ -987,10 +1115,89 @@ function initOffline() {
   $("#updateDismiss")?.addEventListener("click", () => { $("#updateBanner").hidden = true; });
 }
 
+/* ---------- Fase 1 v5.1: statistiche, spoiler, episodi ---------- */
+function setSpoilerLevel(v) {
+  spoilerLevel = ["nessuno", "leggeri", "completi"].includes(v) ? v : "nessuno";
+  spoilerOn = spoilerLevel === "completi";
+  try { localStorage.setItem("um-spoiler-level", spoilerLevel); } catch {}
+  store.spoiler = spoilerOn;
+  const sel = $("#spoilerLevel"); if (sel) sel.value = spoilerLevel;
+  closeModal();
+  renderTimeline(); renderCharacters(); renderLinkList(); renderPath(); renderAltri(); renderContinue();
+  if (selectedGraphTitle) selectGraphTitle(selectedGraphTitle);
+}
+function watchedMinutes() {
+  let total = 0;
+  for (const t of TITLES) {
+    if (isEpisodic(t)) {
+      const n = seenEpisodes(t), tot = episodeCount(t);
+      if (n) total += Math.round((durationMin(t) || tot * 45) * n / tot);
+    } else if (watched.has(t.id)) total += durationMin(t) || 0;
+  }
+  return total;
+}
+function renderStats() {
+  const box = $("#statsBox");
+  if (!box) return;
+  const seenMcu = watchableMcu().filter(t => watched.has(t.id));
+  const films = seenMcu.filter(t => t.type === "Film").length;
+  const seriesDone = TITLES.filter(t => ["Serie", "Animazione"].includes(t.type) && watched.has(t.id)).length;
+  const epSeen = TITLES.filter(isEpisodic).reduce((s, t) => s + seenEpisodes(t), 0);
+  const phaseRows = PHASES.map(p => {
+    const titles = watchableMcu().filter(t => t.phase === p.phase);
+    const seen = titles.filter(t => watched.has(t.id)).length;
+    return { phase: p.phase, saga: p.saga, seen, total: titles.length, pct: titles.length ? Math.round(seen / titles.length * 100) : 0 };
+  });
+  const favPhase = [...phaseRows].sort((x, y) => y.pct - x.pct || y.seen - x.seen)[0];
+  const sagaRows = [...new Set(PHASES.map(p => p.saga))].map(saga => {
+    const titles = watchableMcu().filter(t => t.saga === saga);
+    const seen = titles.filter(t => watched.has(t.id)).length;
+    return { saga, seen, total: titles.length, pct: titles.length ? Math.round(seen / titles.length * 100) : 0 };
+  });
+  const favSaga = [...sagaRows].sort((x, y) => y.pct - x.pct || y.seen - x.seen)[0];
+  const best = lsGet("um-quiz-best", null);
+  box.innerHTML = `<h3>📊 Le tue statistiche</h3>
+    <div class="stats-grid">
+      <div class="stat"><b>${fmtDuration(watchedMinutes())}</b><span>tempo visto stimato</span></div>
+      <div class="stat"><b>${seenMcu.length}</b><span>titoli MCU visti</span></div>
+      <div class="stat"><b>${films}</b><span>film visti</span></div>
+      <div class="stat"><b>${seriesDone}</b><span>serie completate</span></div>
+      <div class="stat"><b>${epSeen}</b><span>episodi segnati</span></div>
+      <div class="stat"><b>${best != null ? best + "/10" : "—"}</b><span>record quiz</span></div>
+    </div>
+    <p class="muted">${seenMcu.length ? `Fase più avanti: <strong>Fase ${favPhase.phase}</strong> (${favPhase.seen}/${favPhase.total}, ${favPhase.pct}%) · Saga più avanti: <strong>${esc(favSaga.saga)}</strong> (${favSaga.pct}%).` : "Segna il primo titolo come visto e qui compariranno fase e saga preferite."}</p>
+    <div class="phase-stats">${phaseRows.map(r => `
+      <div class="phase-stat"><span>Fase ${r.phase}</span>
+      <div class="progress-bar" role="progressbar" aria-label="Progresso Fase ${r.phase}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${r.pct}"><div style="width:${r.pct}%"></div></div>
+      <span class="muted small">${r.seen}/${r.total} · ${r.pct}%</span></div>`).join("")}</div>
+    <p class="muted small">Il tempo delle serie è stimato (~45 minuti a episodio) e conta anche gli episodi segnati uno a uno.</p>`;
+}
+document.addEventListener("click", e => {
+  const ep = e.target.closest("[data-episode]");
+  const all = e.target.closest("[data-episodes-all]");
+  const none = e.target.closest("[data-episodes-none]");
+  if (!ep && !all && !none) return;
+  const id = ep ? ep.dataset.episode.split(":")[0] : (all || none).dataset.episodesAll || (all || none).dataset.episodesNone;
+  const t = byId.get(id);
+  if (!t || !isEpisodic(t)) return;
+  const total = episodeCount(t);
+  let seen = new Set(episodes[id] || (watched.has(id) ? Array.from({ length: total }, (_, i) => i + 1) : []));
+  if (ep) { const n = +ep.dataset.episode.split(":")[1]; seen.has(n) ? seen.delete(n) : seen.add(n); }
+  if (all) seen = new Set(Array.from({ length: total }, (_, i) => i + 1));
+  if (none) seen = new Set();
+  episodes[id] = [...seen].sort((x, y) => x - y);
+  saveEpisodes();
+  if (seen.size === total) watched.add(id); else watched.delete(id);
+  store.watched = watched;
+  refreshWatchedUI();
+  if (currentModalTitle === id && !$("#modal").hidden) openTitle(id);
+});
+
 function initFeatures() {
   renderContinue();
   initPlanner();
   renderQuiz();
   initBackup();
   initOffline();
+  renderStats();
 }

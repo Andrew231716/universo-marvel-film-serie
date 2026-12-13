@@ -675,3 +675,22 @@ footer p{max-width:72em;margin-left:auto;margin-right:auto}
   .footer-logo .hero-wordmark span{font-size:1.22rem}
   main{padding-left:13px;padding-right:13px}
 }
+
+/* v5.1 pacchetto consigliato */
+html[data-text="piccolo"]{font-size:15px}
+html[data-text="normale"]{font-size:16px}
+html[data-text="grande"]{font-size:18.5px}
+.top-select{display:flex;align-items:center;gap:6px;font-weight:800;font-size:.85rem;color:var(--muted)}
+.top-select select{min-height:40px;padding:7px 10px;font-size:.9rem}
+.stats-box{background:rgba(10,13,32,.72);border:1px solid rgba(245,197,66,.35);border-radius:22px;padding:18px 20px;margin:14px 0;backdrop-filter:blur(10px)}
+.stats-box h3{margin-top:0}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.phase-stats{display:grid;gap:8px;margin:12px 0}
+.phase-stat{display:grid;grid-template-columns:64px 1fr 92px;gap:10px;align-items:center}
+.phase-stat .progress-bar{margin:0}
+.episodes-box{margin:14px 0}
+.episode-grid{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.episode-btn{border:1.5px solid var(--line);background:rgba(255,255,255,.05);border-radius:999px;padding:9px 13px;font-weight:800;min-height:44px}
+.episode-btn.on{background:linear-gradient(120deg,var(--crimson,#c8102e),var(--red));color:#fff;border-color:rgba(245,197,66,.6)}
+.char-watch{margin-top:12px}
+@media (max-width:700px){.top-select{font-size:.78rem}.top-select select{max-width:104px}.phase-stat{grid-template-columns:54px 1fr 76px}}

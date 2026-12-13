@@ -21,7 +21,8 @@ Guida fan **non ufficiale**, in italiano semplice e mobile-first, ai **film e al
 - **Planner maratona**: ore disponibili (preset + slider), ordine, serie sì/no; piano salvato con durate e resto. Durate serie stimate ~45 min/episodio, etichettate come stima.
 - **Quiz «Quanto conosci l'MCU?»**: 10 domande dai dati della guida, feedback immediato, miglior punteggio salvato.
 - **Backup progresso**: esporta/importa JSON (visti, percorso, spoiler, record quiz, piano) con validazione e anteprima prima di sovrascrivere.
-- Toggle **spoiler**, ricerca globale, accessibilità (focus visibile, aria, `prefers-reduced-motion`).
+- **v5.1 pacchetto consigliato**: livelli spoiler Nessuno/Leggeri/Completi (default sicuro Nessuno per i nuovi utenti, migrazione dal vecchio interruttore), filtri timeline per durata/personaggio/post-credit importanti con azzera filtri, «Guardalo in quest'ordine» nelle schede personaggio, episodi delle serie segnabili uno a uno (conteggi dai dati durata; serie 2026 senza conteggio confermato restano a segnatura intera), statistiche personali (tempo stimato, fase/saga più avanti, serie completate, record quiz), dimensione testo piccolo/normale/grande. Backup aggiornato a v2 (episodi, spoiler, testo) compatibile con i backup v1.
+- Ricerca globale, accessibilità (focus visibile, aria, `prefers-reduced-motion`).
 - **PWA offline vera**: service worker (`sw.js`) che precacha app shell e dati; navigazioni network-first (niente versioni vecchie dopo un deploy), statici in cache versionata con pulizia delle vecchie cache e banner «nuova versione disponibile». **A ogni rilascio incrementare `CACHE_VERSION` in `sw.js`.**
 
 Copertura: film MCU e serie Disney+ usciti fino a **dicembre 2026**. I titoli futuri compaiono solo se annunciati con data (es. *Avengers: Doomsday*, 18 dicembre 2026, segnato «in arrivo»). Per i titoli 2026 le sinossi sono volutamente generiche e prudenti.
