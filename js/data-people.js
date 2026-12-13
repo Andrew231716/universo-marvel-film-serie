@@ -2569,7 +2569,193 @@ window.MARVEL_CHARACTERS = [
       "#111827"
     ],
     "symbol": "cinema"
-  }
+  },
+{
+  "id": "jessica-jones",
+  "name": "Jessica Jones",
+  "alias": "",
+  "role": "Anti-eroe",
+  "group": "Defenders",
+  "firstTitle": "jessica-jones",
+  "firstLabel": "Jessica Jones (2015)",
+  "titles": [
+    "jessica-jones",
+    "defenders"
+  ],
+  "powers": "Forza e resistenza sovrumane; lavora come investigatrice privata a New York.",
+  "relations": [
+    {
+      "id": "luke-cage",
+      "label": "legame complicato"
+    },
+    {
+      "id": "matt-murdock",
+      "label": "alleata nei Defenders"
+    }
+  ],
+  "arc": "Prova a ricostruire la sua vita dopo un trauma, aiutando gli altri anche quando vorrebbe restare da sola.",
+  "spoiler": "La prima stagione tratta di controllo e trauma.",
+  "colors": [
+    "#1f2937",
+    "#7c3aed"
+  ],
+  "symbol": "investigatrice"
+},
+{
+  "id": "luke-cage",
+  "name": "Luke Cage",
+  "alias": "",
+  "role": "Eroe",
+  "group": "Defenders",
+  "firstTitle": "jessica-jones",
+  "firstLabel": "Jessica Jones (2015)",
+  "titles": [
+    "jessica-jones",
+    "luke-cage",
+    "defenders"
+  ],
+  "powers": "Pelle quasi indistruttibile e forza sovrumana.",
+  "relations": [
+    {
+      "id": "jessica-jones",
+      "label": "legame complicato"
+    },
+    {
+      "id": "danny-rand",
+      "label": "alleato e amico"
+    }
+  ],
+  "arc": "Da uomo in fuga a protettore di Harlem, imparando a non nascondersi più.",
+  "spoiler": "",
+  "colors": [
+    "#14532d",
+    "#f59e0b"
+  ],
+  "symbol": "scudo"
+},
+{
+  "id": "danny-rand",
+  "name": "Danny Rand",
+  "alias": "Iron Fist",
+  "role": "Eroe",
+  "group": "Defenders",
+  "firstTitle": "iron-fist",
+  "firstLabel": "Iron Fist (2017)",
+  "titles": [
+    "iron-fist",
+    "defenders",
+    "luke-cage"
+  ],
+  "powers": "Esperto di arti marziali; concentra l'energia nel pugno luminoso dell'Iron Fist.",
+  "relations": [
+    {
+      "id": "luke-cage",
+      "label": "alleato e amico"
+    },
+    {
+      "id": "matt-murdock",
+      "label": "alleato nei Defenders"
+    }
+  ],
+  "arc": "Torna a New York dopo anni in un monastero mistico e cerca il suo posto tra due mondi.",
+  "spoiler": "",
+  "colors": [
+    "#166534",
+    "#f2b705"
+  ],
+  "symbol": "pugno"
+},
+{
+  "id": "phil-coulson",
+  "name": "Phil Coulson",
+  "alias": "Agente Coulson",
+  "role": "Alleato",
+  "group": "Terra",
+  "firstTitle": "iron-man",
+  "firstLabel": "Iron Man (2008)",
+  "titles": [
+    "iron-man",
+    "avengers",
+    "agents-of-shield",
+    "captain-marvel"
+  ],
+  "powers": "Nessun superpotere: agente S.H.I.E.L.D. calmo, leale e bravissimo a tenere insieme le persone.",
+  "relations": [
+    {
+      "id": "nick-fury",
+      "label": "suo direttore"
+    },
+    {
+      "id": "steve-rogers",
+      "label": "ammirazione da fan"
+    }
+  ],
+  "arc": "Il volto umano dello S.H.I.E.L.D.: dai film MCU diventa il cuore della serie Agents of S.H.I.E.L.D.",
+  "spoiler": "Il suo destino in Avengers ha conseguenze importanti nella serie.",
+  "colors": [
+    "#1e3a8a",
+    "#94a3b8"
+  ],
+  "symbol": "distintivo"
+},
+{
+  "id": "peggy-carter",
+  "name": "Peggy Carter",
+  "alias": "Agente Carter",
+  "role": "Alleato",
+  "group": "Terra",
+  "firstTitle": "captain-america-first-avenger",
+  "firstLabel": "Captain America: Il primo Vendicatore (2011)",
+  "titles": [
+    "captain-america-first-avenger",
+    "agent-carter",
+    "endgame"
+  ],
+  "powers": "Agente segreta brillante e coraggiosa, senza superpoteri.",
+  "relations": [
+    {
+      "id": "steve-rogers",
+      "label": "grande amore"
+    },
+    {
+      "id": "tony-stark",
+      "label": "conosceva suo padre Howard"
+    }
+  ],
+  "arc": "Dopo la guerra costruisce le basi di quello che diventerà lo S.H.I.E.L.D., in un mondo che la sottovaluta.",
+  "spoiler": "",
+  "colors": [
+    "#991b1b",
+    "#1e3a8a"
+  ],
+  "symbol": "cappello"
+},
+{
+  "id": "miles-morales",
+  "name": "Miles Morales",
+  "alias": "Spider-Man (Spider-Verse)",
+  "role": "Eroe",
+  "group": "Multiverso",
+  "firstTitle": "spider-verse",
+  "firstLabel": "Spider-Man: Un nuovo universo (2018)",
+  "titles": [
+    "spider-verse"
+  ],
+  "powers": "Poteri da ragno come Peter Parker, più invisibilità e scariche elettriche (colpo venom).",
+  "relations": [
+    {
+      "id": "peter-parker",
+      "label": "mentore di un altro universo"
+    }
+  ],
+  "arc": "Un ragazzo di Brooklyn che impara che chiunque può essere un eroe, a modo suo.",
+  "spoiler": "",
+  "colors": [
+    "#111827",
+    "#dc2626"
+  ],
+  "symbol": "ragno"
+}
 ];
 
 window.MARVEL_LINKS = [

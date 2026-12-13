@@ -409,8 +409,12 @@ function updateProgress() {
 function renderAltri() {
   const list = [...altri].sort((a, b) => a.release - b.release);
   const count = $("#altriCount");
-  if (count) count.textContent = `${list.length} voci fuori dalla timeline principale (saghe raggruppate dove ha senso), separate dall'MCU per non confonderti.`;
-  $("#altriList").innerHTML = list.map(t => titleCard(t)).join("");
+  if (count) count.textContent = `${list.length} voci fuori dalla timeline principale, divise per gruppo con l'ordine consigliato. Separate dall'MCU per non confonderti.`;
+  const groups = [...new Set(list.map(t => t.group || "Altri universi"))];
+  $("#altriList").innerHTML = groups.map(g => {
+    const items = list.filter(t => (t.group || "Altri universi") === g);
+    return `<h3 class="subhead altri-group" style="grid-column:1/-1">${esc(g)}</h3>` + items.map(t => titleCard(t)).join("");
+  }).join("");
 }
 function watchWhere(t) {
   if (t.where) return t.where;
@@ -480,6 +484,7 @@ function openTitle(id) {
     ${spoilerBlock(t.spoiler)}
     <div class="card-foot">${watchedBtn(t)}</div>
     ${personalTitleHtml(t)}
+    ${t.orderNote ? `<div class="detail-box"><h4>🧭 Ordine consigliato in questo gruppo</h4><p>${esc(t.orderNote)}</p></div>` : ""}
     <div class="detail-box where-box"><h4>📺 Dove guardarlo in Italia</h4>
       <p>${esc(watchWhere(t))}</p>
       <p class="muted small">Disponibilità verificata il 13 dicembre 2026: i cataloghi streaming cambiano spesso, controlla sempre nell'app del servizio prima di guardarlo.</p></div>

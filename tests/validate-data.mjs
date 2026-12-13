@@ -49,6 +49,37 @@ check(phases.length === 6, `fasi attese 6, trovate ${phases.length}`);
 check(chars.length >= 40, `personaggi attesi >=40, trovati ${chars.length}`);
 check(links.length >= 40, `collegamenti attesi >=40, trovati ${links.length}`);
 
+
+/* v6.2 audit rafforzato */
+import fs from "node:fs";
+const dup = arr => arr.filter((x, i) => arr.indexOf(x) !== i);
+check(dup(titles.map(t => t.id)).length === 0, "id titoli duplicati: " + dup(titles.map(t => t.id)));
+check(dup(chars.map(c => c.id)).length === 0, "id personaggi duplicati: " + dup(chars.map(c => c.id)));
+for (const key of ["release", "chrono"]) {
+  const vals = mcu.map(t => t[key]);
+  check(new Set(vals).size === vals.length, `MCU ${key} duplicati`);
+}
+const pcLevels = new Set(["Nessuna", "Bassa", "Media", "Alta"]);
+for (const t of titles) {
+  check(Number.isInteger(t.year) && t.year >= 1990 && t.year <= 2030, `${t.id}: anno fuori range ${t.year}`);
+  check(pcLevels.has(t.postCredit.importance), `${t.id}: importanza post-credit non valida ${t.postCredit.importance}`);
+  if (t.type === "Serie" && t.universe !== "MCU")
+    check(/\d+\s*episodi/.test(t.duration), `${t.id}: serie altri universi senza conteggio episodi`);
+  if (t.universe !== "MCU") {
+    check(!!t.group, `${t.id}: altri universi senza gruppo`);
+    check(!!t.orderNote, `${t.id}: altri universi senza ordine consigliato`);
+    check(!!t.where, `${t.id}: altri universi senza dove guardare`);
+  }
+}
+const linkKeys = links.map(l => `${l.from}->${l.to}:${l.type}`);
+check(dup(linkKeys).length === 0, "collegamenti duplicati: " + dup(linkKeys));
+const art = fs.readFileSync(new URL("../js/art.js", import.meta.url), "utf8");
+for (const m of art.matchAll(/"([a-z0-9-]+)"/g)) {
+  const id = m[1];
+  if (charIds.has(id)) check(fs.existsSync(new URL(`../assets/portraits/${id}.webp.b64`, import.meta.url)), `ritratto mancante: ${id}`);
+  if (titleIds.has(id) && art.includes("TITLE_COVERS"))
+    check(fs.existsSync(new URL(`../assets/covers/${id}.webp.b64`, import.meta.url)) || !art.split("TITLE_COVERS")[1].split("]);")[0].includes(`"${id}"`), `copertina dedicata mancante: ${id}`);
+}
 console.log(`Titoli: ${titles.length} (MCU ${mcu.length}, altri universi ${titles.length - mcu.length})`);
 console.log(`Personaggi: ${chars.length} · Collegamenti: ${links.length} · Fasi: ${phases.length}`);
 if (errors.length) { console.error("ERRORI:\n" + errors.join("\n")); process.exit(1); }

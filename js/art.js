@@ -19,6 +19,13 @@
     "hope-van-dyne","hank-pym","peter-quill","gamora","drax","rocket","groot","mantis",
     "nebula","yondu","thanos","ultron","killmonger","hela","vulture","mysterio",
     "shang-chi","xialing",
+    /* v6.2: nuovi personaggi altri universi/serie */
+    "jessica-jones","luke-cage","danny-rand","phil-coulson","peggy-carter","miles-morales",
+  ]);
+  const TITLE_COVERS = new Set([
+    "blade-trilogia","x-men-animata","fantastic-four-fox","ghost-rider-film",
+    "daredevil-elektra-film","punisher-film","spider-verse","sony-villain",
+    "runaways","cloak-dagger","inhumans","legion","the-gifted","big-hero-6",
   ]);
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const initials = name => String(name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
@@ -64,6 +71,9 @@
     return ["portale","galassia","gemme","citta"][((t && t.release) || 0) % 4];
   }
   function cover(t, lead, second) {
+    if (t && TITLE_COVERS.has(t.id)) {
+      return `<span class="raster-cover"><img class="raster-img" data-raster="assets/covers/${t.id}.webp.b64" alt="Illustrazione originale dedicata per ${esc(t.title)}" loading="lazy" decoding="async" width="1152" height="576"></span>`;
+    }
     const theme = sceneFor(t);
     const leadImg = lead && RASTER_PORTRAITS.has(lead.id)
       ? `<img class="cover-lead" data-raster="assets/portraits/${lead.id}.webp.b64" alt="" loading="lazy" decoding="async" width="640" height="640">` : "";
@@ -117,5 +127,5 @@
     };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
   }
-  window.UM_ART = { portrait, heroScene, cover, rasterUrl, hasRasterPortrait: id => RASTER_PORTRAITS.has(id) };
+  window.UM_ART = { portrait, heroScene, cover, rasterUrl, hasRasterPortrait: id => RASTER_PORTRAITS.has(id), hasDedicatedCover: id => TITLE_COVERS.has(id) };
 })();

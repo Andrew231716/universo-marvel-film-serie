@@ -84,3 +84,10 @@ Solo per verificare elenco, fasi e date di uscita; nessun testo è stato copiato
 - Ricerca globale raggruppata: titoli, personaggi, collegamenti, scene post-credit e dove guardare in Italia (rispetta il livello spoiler).
 - Filtri timeline per preferiti e voto minimo; carta del progresso PNG condivisibile/scaricabile.
 - Backup v3 con tutti i dati personali, compatibile con backup v1/v2; reset selettivo con conferma (note, voti, preferiti/da vedere, progresso).
+
+## v6.2 — Contenuti e arte (13 dicembre 2026)
+
+- Copertine dipinte dedicate per le 14 voci altri universi aggiunte in v6.0 (Blade, X-Men animata, Fantastici Quattro Fox, Ghost Rider, Daredevil/Elektra, Punisher film, Spider-Verse, Sony villain, Runaways, Cloak & Dagger, Inhumans, Legion, The Gifted, Big Hero 6): 4 generazioni riuscite su 4, artwork originale generico senza nomi/loghi/poster.
+- 6 nuovi personaggi con ritratti dipinti originali: Jessica Jones, Luke Cage, Danny Rand, Phil Coulson, Peggy Carter, Miles Morales (totale 77).
+- Altri universi divisi per gruppo (Defenders, Marvel Television, X-Men e mutanti, Spider-Man e Sony, altri film, animazione) con ordine consigliato interno, episodi segnabili dove il conteggio è noto e dove guardare in Italia con disclaimer.
+- Audit dati: corretti personaggi principali fuorvianti in alcune voci altri universi, test di validazione rafforzati (duplicati, anni, post-credit, gruppi/ordini/dove guardare, asset ritratti/copertine).
