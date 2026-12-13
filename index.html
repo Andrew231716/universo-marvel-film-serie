@@ -28,6 +28,7 @@
     <button data-nav="collegamenti">Collegamenti</button>
     <button data-nav="fasi">Fasi &amp; Saghe</button>
     <button data-nav="percorsi">Percorsi</button>
+    <button data-nav="mia-lista">La mia lista</button>
     <button data-nav="planner">Maratona</button>
     <button data-nav="quiz">Quiz</button>
     <button data-nav="traguardi">Traguardi</button>
@@ -90,6 +91,11 @@
         <p>8 domande sulla tua personalità: scopri l'eroe che ti somiglia e salva la tua carta.</p>
         <button class="btn btn-red btn-small" data-nav="quiz">Scopri il tuo eroe</button>
       </article>
+      <article class="tool-card tool-mylist">
+        <h3>La mia lista</h3>
+        <p>Preferiti, titoli da vedere, voti e note personali. Oppure lascia scegliere a me cosa guardare stasera.</p>
+        <button class="btn btn-red btn-small" data-nav="mia-lista">Apri la mia lista</button>
+      </article>
       <article class="tool-card tool-quiz">
         <h3>Quanto conosci l'MCU?</h3>
         <p>10 domande veloci su personaggi, fasi e collegamenti. Niente spoiler pesanti, solo curiosità.</p>
@@ -138,6 +144,8 @@
       </select>
       <select id="filterCharacter" aria-label="Filtra per personaggio"><option value="">Qualsiasi personaggio</option></select>
       <label class="check-inline"><input type="checkbox" id="filterPostCredit"> Solo post-credit importanti</label>
+      <label class="check-inline"><input type="checkbox" id="filterFavorites"> Solo preferiti</label>
+      <select id="filterMinRating" aria-label="Voto personale minimo"><option value="">Qualsiasi voto mio</option><option value="3">Mio voto: 3+ stelle</option><option value="4">Mio voto: 4+ stelle</option><option value="5">Mio voto: 5 stelle</option></select>
       <button id="filterReset" class="btn btn-ghost btn-small" type="button">Azzera filtri</button>
     </div>
     <p id="timelineCount" class="muted" aria-live="polite"></p>
@@ -196,7 +204,7 @@
     <div class="backup-box">
       <div>
         <h3>Backup del progresso</h3>
-        <p class="muted">Salva un file con titoli visti, episodi, percorso scelto, livello spoiler, dimensione testo, record quiz e piano maratona. Se cambi telefono, lo reimporti qui e ritrovi tutto.</p>
+        <p class="muted">Salva un file con titoli visti, episodi, preferiti, lista da vedere, voti, note, date di visione, percorso scelto, livello spoiler, dimensione testo, record quiz e piano maratona. Se cambi telefono, lo reimporti qui e ritrovi tutto.</p>
       </div>
       <div class="backup-actions">
         <button id="exportBtn" class="btn btn-ghost btn-small">⬇ Esporta backup</button>
@@ -206,6 +214,16 @@
       </div>
       <div id="importPreview" class="import-preview" hidden></div>
       <p id="backupMsg" class="muted small" aria-live="polite"></p>
+      <div class="reset-box">
+        <h4>Reset selettivo</h4>
+        <p class="muted small">Cancella solo una parte dei tuoi dati. Ogni pulsante chiede conferma e non tocca il resto.</p>
+        <div class="backup-actions">
+          <button class="btn btn-ghost btn-small" data-reset-part="notes">Cancella solo note</button>
+          <button class="btn btn-ghost btn-small" data-reset-part="ratings">Cancella solo voti</button>
+          <button class="btn btn-ghost btn-small" data-reset-part="favorites">Cancella preferiti e da vedere</button>
+          <button class="btn btn-ghost btn-small" data-reset-part="progress">Cancella solo progresso visto</button>
+        </div>
+      </div>
     </div>
     <div class="custom-path-box">
       <h3>🎯 Percorso personalizzato</h3>
@@ -236,6 +254,63 @@
     </div>
     <p id="pathIntro" class="lead-sm"></p>
     <ol id="pathList" class="path-list"></ol>
+  </section>
+
+  <!-- LA MIA LISTA -->
+  <section id="view-mia-lista" class="view" hidden>
+    <div class="section-head big art-eroi"><h2>La mia lista</h2><p>I tuoi preferiti, i titoli da vedere, i voti e le note personali. Tutto resta salvato solo su questo dispositivo.</p></div>
+    <div id="myListSummary" class="stats-box" aria-live="polite"></div>
+    <div class="planner-box tonight-box">
+      <h3>🎬 Scegli per me stasera</h3>
+      <p class="muted">Dimmi quanto tempo hai e che umore hai: scelgo un titolo adatto e ti spiego perché.</p>
+      <div class="planner-options">
+        <label>Tempo
+          <select id="tonightMinutes" aria-label="Tempo disponibile stasera">
+            <option value="60">Circa 1 ora</option>
+            <option value="120" selected>Circa 2 ore</option>
+            <option value="180">Circa 3 ore</option>
+            <option value="300">Serata lunga (5 ore)</option>
+          </select>
+        </label>
+        <label>Umore
+          <select id="tonightMood" aria-label="Umore per stasera">
+            <option value="leggero">Leggero e divertente</option>
+            <option value="epico">Epico e spettacolare</option>
+            <option value="emozionante">Emozionante</option>
+            <option value="qualsiasi">Sorprendimi</option>
+          </select>
+        </label>
+        <label>Tipo
+          <select id="tonightType" aria-label="Film o serie per stasera">
+            <option value="">Film o serie</option><option value="Film">Solo film</option><option value="Serie">Solo serie (un episodio)</option>
+          </select>
+        </label>
+        <label class="check-inline"><input type="checkbox" id="tonightRewatch"> Includi anche rivisioni</label>
+        <button id="tonightGo" class="btn btn-red">Scegli per me</button>
+      </div>
+      <div id="tonightResult" aria-live="polite"></div>
+    </div>
+    <div class="toolbar" role="group" aria-label="Filtri della mia lista">
+      <select id="myListFilter" aria-label="Mostra nella mia lista">
+        <option value="tutti">Tutto ciò che ho salvato</option>
+        <option value="preferiti">Titoli preferiti</option>
+        <option value="da-vedere">Da vedere</option>
+        <option value="votati">Votati da me</option>
+        <option value="note">Con le mie note</option>
+        <option value="personaggi">Personaggi preferiti</option>
+      </select>
+      <select id="myListSort" aria-label="Ordina la mia lista">
+        <option value="titolo">Ordine: titolo</option>
+        <option value="anno">Ordine: anno</option>
+        <option value="voto">Ordine: mio voto</option>
+        <option value="visione">Ordine: data di visione</option>
+      </select>
+      <button id="progressCardBtn" class="btn btn-ghost btn-small">📸 Carta del mio progresso</button>
+    </div>
+    <p id="progressCardMsg" class="muted small" aria-live="polite"></p>
+    <p id="myListCount" class="muted" aria-live="polite"></p>
+    <div id="myListGrid" class="title-grid"></div>
+    <div id="myCharsGrid" class="char-grid"></div>
   </section>
 
   <!-- PLANNER MARATONA -->
@@ -309,7 +384,7 @@
 <footer>
   <div class="footer-logo"><img data-raster="assets/logo.webp.b64" alt="" loading="lazy" width="512" height="512"><div class="hero-wordmark"><span>UNIVERSO <strong>MARVEL</strong></span><small>FILM &amp; SERIE</small></div></div>
   <p><strong>Universo Marvel — Film &amp; Serie</strong> è un progetto fan non ufficiale, gratuito e senza pubblicità. Non è affiliato a Marvel, Disney o Sony. Tutti i nomi di personaggi e titoli appartengono ai rispettivi proprietari. Testi e illustrazioni dipinte di questa guida sono originali, creati per Andrea; nessun poster, logo, fotogramma o artwork ufficiale è utilizzato.</p>
-  <p class="muted">Copertura: film MCU e serie Disney+ usciti fino a dicembre 2026, più i principali titoli Marvel di altri universi. I titoli futuri sono segnati “in arrivo” solo se annunciati con data. <span id="buildMarker">v6.0 · dove guardare in Italia, prossime uscite con promemoria calendario, altri universi ampliati e percorso personalizzato</span></p>
+  <p class="muted">Copertura: film MCU e serie Disney+ usciti fino a dicembre 2026, più i principali titoli Marvel di altri universi. I titoli futuri sono segnati “in arrivo” solo se annunciati con data. <span id="buildMarker">v6.1 · la mia lista: preferiti, da vedere, voti, note, scelta per stasera e carta progresso</span></p>
 </footer>
 
 <nav class="bottomnav" aria-label="Navigazione rapida">

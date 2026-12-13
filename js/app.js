@@ -144,7 +144,8 @@ function titleCard(t, posLabel) {
     <p class="why"><strong>Perché conta:</strong> ${esc(whyText(t))}</p>
     ${isEpisodic(t) ? `<p class="muted small">Episodi visti: ${seenEpisodes(t)}/${episodeCount(t)}</p>` : ""}
     ${t.approx ? `<p class="approx">◐ Collocazione cronologica approssimativa${t.chronoLabel ? " · " + esc(t.chronoLabel) : ""}</p>` : (t.chronoLabel ? `<p class="muted small">Nella storia: ${esc(t.chronoLabel)}</p>` : "")}
-    <div class="card-foot">${watchedBtn(t)}<span class="muted small">Tocca per dettagli e collegamenti →</span></div>
+    ${personalCardLine(t)}
+    <div class="card-foot">${watchedBtn(t)}${personalBtns(t)}<span class="muted small">Tocca per dettagli →</span></div>
     </div>
   </article>`;
 }
@@ -159,6 +160,7 @@ document.addEventListener("click", e => {
       if (t && isEpisodic(t)) { episodes[id] = []; saveEpisodes(); }
     } else {
       watched.add(id);
+      markFirstViewing(id);
       if (t && isEpisodic(t)) { episodes[id] = Array.from({ length: episodeCount(t) }, (_, i) => i + 1); saveEpisodes(); }
     }
     store.watched = watched;
@@ -177,7 +179,7 @@ document.addEventListener("keydown", e => {
   }
   if (e.key === "Escape") { closeModal(); $("#searchOverlay").hidden = true; }
 });
-function refreshWatchedUI() { renderTimeline(); renderPath(); renderPhases(); renderAltri(); updateProgress(); renderContinue(); renderPlannerSaved(); renderStats(); renderBadges(); }
+function refreshWatchedUI() { renderTimeline(); renderPath(); renderPhases(); renderAltri(); updateProgress(); renderContinue(); renderPlannerSaved(); renderStats(); renderBadges(); renderMyList(); }
 
 /* ---------- Timeline ---------- */
 function renderTimeline() {
@@ -185,6 +187,8 @@ function renderTimeline() {
   const q = norm($("#filterSearch").value), onlyNew = $("#filterUnwatched").checked;
   const dur = $("#filterDuration")?.value || "", ch = $("#filterCharacter")?.value || "";
   const onlyPc = $("#filterPostCredit")?.checked;
+  const onlyFav = $("#filterFavorites")?.checked;
+  const minRating = +($("#filterMinRating")?.value || 0);
   const durOk = t => {
     if (!dur) return true;
     const d = durationMin(t);
@@ -197,6 +201,8 @@ function renderTimeline() {
     (!onlyNew || !watched.has(t.id)) && durOk(t) &&
     (!ch || (t.characters || []).includes(ch)) &&
     (!onlyPc || (t.postCredit?.has && ["Alta", "Media"].includes(t.postCredit.importance))) &&
+    (!onlyFav || personal.favTitles.includes(t.id)) &&
+    (!minRating || (personal.ratings[t.id] || 0) >= minRating) &&
     (!q || norm(t.title + " " + (t.original || "")).includes(q)));
   $("#timelineCount").textContent = `${list.length} titoli · ${order === "release" ? "ordine di uscita" : "ordine cronologico nella storia"}`;
   $("#timelineList").innerHTML = list.map((t, i) => `
@@ -223,7 +229,7 @@ function charCard(c) {
     <span class="char-body">
     <h3>${esc(c.name)}</h3>
     ${c.alias ? `<div class="alias">${esc(c.alias)}</div>` : ""}
-    <div class="meta"><span class="chip ${c.role === "Villain" ? "red" : c.role === "Eroe" ? "blue" : "dark"}">${esc(c.role)}</span><span class="chip dark">${esc(c.group)}</span></div>
+    <div class="meta"><span class="chip ${c.role === "Villain" ? "red" : c.role === "Eroe" ? "blue" : "dark"}">${esc(c.role)}</span><span class="chip dark">${esc(c.group)}</span>${personal.favChars.includes(c.id) ? `<span class="chip gold">★ Preferito</span>` : ""}</div>
     <p>${esc(powersText(c))}</p>
     <p class="muted small">Prima apparizione: ${esc(c.firstLabel)}</p>
     </span>
@@ -473,6 +479,7 @@ function openTitle(id) {
     <p class="muted">Nella storia: ${esc(t.chronoLabel || "—")}${t.approx ? " (collocazione approssimativa)" : ""} · Ordine di uscita MCU n. ${t.universe === "MCU" ? t.release : "— (altro universo)"}</p>
     ${spoilerBlock(t.spoiler)}
     <div class="card-foot">${watchedBtn(t)}</div>
+    ${personalTitleHtml(t)}
     <div class="detail-box where-box"><h4>📺 Dove guardarlo in Italia</h4>
       <p>${esc(watchWhere(t))}</p>
       <p class="muted small">Disponibilità verificata il 13 dicembre 2026: i cataloghi streaming cambiano spesso, controlla sempre nell'app del servizio prima di guardarlo.</p></div>
@@ -508,6 +515,7 @@ function openCharacter(id) {
         ${c.alias ? `<div class="char-hero-alias">${esc(c.alias)}</div>` : ""}
         <div class="meta"><span class="chip ${c.role === "Villain" ? "red" : "blue"}">${esc(c.role)}</span><span class="chip dark">${esc(c.group)}</span></div>
         <p class="muted small">Illustrazione originale, non ufficiale.</p>
+        <button class="btn btn-ghost btn-small" data-fav-char="${c.id}" aria-pressed="${personal.favChars.includes(c.id)}">${personal.favChars.includes(c.id) ? "★ Personaggio preferito" : "☆ Segna come preferito"}</button>
       </div>
     </div>
     <p class="lead-sm"><strong>Poteri e abilità:</strong> ${esc(powersText(c))}</p>
@@ -547,14 +555,31 @@ function openCharacter(id) {
 function openSearch() { $("#searchOverlay").hidden = false; $("#globalSearch").value = ""; renderSearch(""); $("#globalSearch").focus(); }
 function renderSearch(q) {
   const nq = norm(q);
-  const titles = TITLES.filter(t => !nq || norm(t.title + " " + (t.original || "")).includes(nq)).slice(0, 8);
-  const chars = CHARACTERS.filter(c => !nq || norm(c.name + " " + (c.alias || "")).includes(nq)).slice(0, 8);
+  const hit = txt => !nq || norm(txt).includes(nq);
+  const titles = TITLES.filter(t => hit(t.title + " " + (t.original || "") + " " + (spoilerNone() ? "" : t.synopsis))).slice(0, 8);
+  const chars = CHARACTERS.filter(c => hit(c.name + " " + (c.alias || "") + " " + c.group)).slice(0, 8);
+  const links = !nq ? [] : LINKS.filter(l => {
+    const a = byId.get(l.from), b = byId.get(l.to);
+    const base = `${a?.title || ""} ${b?.title || ""} ${l.type}`;
+    return hit(spoilerNone() ? base : base + " " + l.label + (spoilerOn ? " " + l.explain : ""));
+  }).slice(0, 6);
+  const postCredits = !nq ? [] : TITLES.filter(t => t.postCredit?.has && hit(t.title + " post-credit " + t.postCredit.importance + (spoilerOn ? " " + (t.postCredit.note || "") : ""))).slice(0, 6);
+  const where = !nq ? [] : TITLES.filter(t => hit(t.title + " " + watchWhere(t))).slice(0, 6);
+  const titleHit = (t, sub) => `<button class="search-hit" data-search-title="${t.id}"><span class="search-thumb">${ART.cover(t, leadChars(t)[0])}</span><span><strong>${esc(t.title)}</strong><br><span class="muted small">${esc(sub)}</span></span></button>`;
   $("#searchResults").innerHTML =
     (titles.length ? `<h4 class="muted">Titoli</h4>` + titles.map(t =>
-      `<button class="search-hit" data-search-title="${t.id}"><span class="search-thumb">${ART.cover(t, leadChars(t)[0])}</span><span><strong>${esc(t.title)}</strong><br><span class="muted small">${esc(t.type)} · ${t.year}${t.phase ? " · Fase " + t.phase : " · Altri universi"}</span></span></button>`).join("") : "") +
+      titleHit(t, `${t.type} · ${t.year}${t.phase ? " · Fase " + t.phase : " · Altri universi"}${personal.favTitles.includes(t.id) ? " · ★ preferito" : ""}${personal.ratings[t.id] ? " · mio voto " + personal.ratings[t.id] + "/5" : ""}`)).join("") : "") +
     (chars.length ? `<h4 class="muted">Personaggi</h4>` + chars.map(c =>
-      `<button class="search-hit" data-search-char="${c.id}"><span class="search-thumb round">${ART.portrait(c)}</span><span><strong>${esc(c.name)}</strong>${c.alias ? ` · ${esc(c.alias)}` : ""}<br><span class="muted small">${esc(c.role)} · ${esc(c.group)}</span></span></button>`).join("") : "") +
-    (!titles.length && !chars.length ? `<p class="muted">Nessun risultato per “${esc(q)}”.</p>` : "");
+      `<button class="search-hit" data-search-char="${c.id}"><span class="search-thumb round">${ART.portrait(c)}</span><span><strong>${esc(c.name)}</strong>${c.alias ? ` · ${esc(c.alias)}` : ""}<br><span class="muted small">${esc(c.role)} · ${esc(c.group)}${personal.favChars.includes(c.id) ? " · ★ preferito" : ""}</span></span></button>`).join("") : "") +
+    (links.length ? `<h4 class="muted">Collegamenti</h4>` + links.map(l => {
+      const a = byId.get(l.from), b = byId.get(l.to);
+      return titleHit(a, `${l.type}: ${a.title} → ${b.title}${spoilerNone() ? " (dettaglio nascosto: spoiler Nessuno)" : " · " + l.label}`);
+    }).join("") : "") +
+    (postCredits.length ? `<h4 class="muted">Scene post-credit</h4>` + postCredits.map(t =>
+      titleHit(t, `Post-credit importanza ${t.postCredit.importance}${spoilerOn && t.postCredit.note ? " · " + t.postCredit.note : " · dettaglio secondo livello spoiler"}`)).join("") : "") +
+    (where.length ? `<h4 class="muted">Dove guardare in Italia</h4>` + where.map(t =>
+      titleHit(t, watchWhere(t))).join("") : "") +
+    (!titles.length && !chars.length && !links.length && !postCredits.length && !where.length ? `<p class="muted">Nessun risultato per “${esc(q)}”. Prova con un titolo, un eroe, “post-credit” o “Disney+”.</p>` : "");
   $$("#searchResults [data-search-title]").forEach(b => b.addEventListener("click", () => { $("#searchOverlay").hidden = true; openTitle(b.dataset.searchTitle); }));
   $$("#searchResults [data-search-char]").forEach(b => b.addEventListener("click", () => { $("#searchOverlay").hidden = true; openCharacter(b.dataset.searchChar); }));
 }
@@ -580,11 +605,11 @@ function init() {
   $("#filterCharacter").innerHTML = `<option value="">Qualsiasi personaggio</option>` +
     [...CHARACTERS].sort((x, y) => x.name.localeCompare(y.name, "it"))
       .map(c => `<option value="${c.id}">${esc(c.name)}${c.alias ? " · " + esc(c.alias) : ""}</option>`).join("");
-  ["filterPhase", "filterType", "filterUnwatched", "filterDuration", "filterCharacter", "filterPostCredit"]
+  ["filterPhase", "filterType", "filterUnwatched", "filterDuration", "filterCharacter", "filterPostCredit", "filterFavorites", "filterMinRating"]
     .forEach(id => $("#" + id).addEventListener("change", renderTimeline));
   $("#filterReset").addEventListener("click", () => {
-    ["filterPhase", "filterType", "filterDuration", "filterCharacter"].forEach(id => $("#" + id).value = "");
-    $("#filterSearch").value = ""; $("#filterUnwatched").checked = false; $("#filterPostCredit").checked = false;
+    ["filterPhase", "filterType", "filterDuration", "filterCharacter", "filterMinRating"].forEach(id => $("#" + id).value = "");
+    $("#filterSearch").value = ""; $("#filterUnwatched").checked = false; $("#filterPostCredit").checked = false; $("#filterFavorites").checked = false;
     renderTimeline();
   });
   $("#filterSearch").addEventListener("input", renderTimeline);
@@ -611,8 +636,8 @@ function init() {
   }));
   $("#pathCharacter").addEventListener("change", renderPath);
   $("#resetProgress").addEventListener("click", () => {
-    if (confirm("Azzerare tutti i titoli segnati come visti?")) {
-      watched = new Set(); store.watched = watched; refreshWatchedUI();
+    if (confirm("Azzerare tutti i titoli segnati come visti e gli episodi? Preferiti, voti e note restano.")) {
+      watched = new Set(); store.watched = watched; episodes = {}; saveEpisodes(); refreshWatchedUI();
     }
   });
 
@@ -993,11 +1018,267 @@ function renderQuiz() {
   }));
 }
 
+
+/* ================= Fase A v6.1: personale ================= */
+function sanitizePersonal(obj) {
+  const o = (obj && typeof obj === "object" && !Array.isArray(obj)) ? obj : {};
+  const ids = (arr, map) => Array.isArray(arr) ? [...new Set(arr.filter(id => typeof id === "string" && map.has(id)))] : [];
+  const ratings = {}, notes = {}, viewings = {};
+  if (o.ratings && typeof o.ratings === "object") for (const [id, v] of Object.entries(o.ratings))
+    if (byId.has(id) && Number.isInteger(v) && v >= 1 && v <= 5) ratings[id] = v;
+  if (o.notes && typeof o.notes === "object") for (const [id, v] of Object.entries(o.notes))
+    if (byId.has(id) && typeof v === "string" && v.trim()) notes[id] = v.slice(0, 2000);
+  if (o.viewings && typeof o.viewings === "object") for (const [id, v] of Object.entries(o.viewings)) {
+    if (!byId.has(id) || !v || typeof v !== "object") continue;
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(v.date || "") ? v.date : "";
+    const rewatches = Number.isInteger(v.rewatches) ? Math.min(99, Math.max(0, v.rewatches)) : 0;
+    if (date || rewatches) viewings[id] = { date, rewatches };
+  }
+  return { favTitles: ids(o.favTitles, byId), favChars: ids(o.favChars, charById),
+    watchlist: ids(o.watchlist, byId), ratings, notes, viewings };
+}
+let personal = sanitizePersonal(lsGet("um-personal", {}));
+function savePersonal() { lsSet("um-personal", personal); }
+function toggleIn(arr, id) { const i = arr.indexOf(id); i >= 0 ? arr.splice(i, 1) : arr.push(id); return i < 0; }
+function markFirstViewing(id) {
+  if (!personal.viewings[id]?.date) {
+    personal.viewings[id] = { date: new Date().toISOString().slice(0, 10), rewatches: personal.viewings[id]?.rewatches || 0 };
+    savePersonal();
+  }
+}
+function starsText(n) { return n ? "★".repeat(n) + "☆".repeat(5 - n) : ""; }
+function personalBtns(t) {
+  const fav = personal.favTitles.includes(t.id), wl = personal.watchlist.includes(t.id);
+  return `<button class="personal-btn ${fav ? "on" : ""}" data-fav-title="${t.id}" aria-pressed="${fav}" aria-label="${fav ? "Togli dai" : "Aggiungi ai"} preferiti: ${esc(t.title)}">${fav ? "★ Preferito" : "☆ Preferito"}</button>
+  <button class="personal-btn ${wl ? "on" : ""}" data-watchlist="${t.id}" aria-pressed="${wl}" aria-label="${wl ? "Togli dalla" : "Aggiungi alla"} lista da vedere: ${esc(t.title)}">${wl ? "🔖 Da vedere" : "🔖 Segna da vedere"}</button>`;
+}
+function personalCardLine(t) {
+  const bits = [];
+  if (personal.ratings[t.id]) bits.push(`<span class="my-rating" aria-label="Mio voto ${personal.ratings[t.id]} su 5">${starsText(personal.ratings[t.id])}</span>`);
+  if (personal.notes[t.id]) bits.push(`<span class="chip gold">✎ Nota mia</span>`);
+  const v = personal.viewings[t.id];
+  if (v?.date) bits.push(`<span class="muted small">Visto il ${esc(new Date(v.date + "T12:00:00").toLocaleDateString("it-IT"))}${v.rewatches ? ` · rivisto ${v.rewatches} ${v.rewatches === 1 ? "volta" : "volte"}` : ""}</span>`);
+  return bits.length ? `<p class="personal-line">${bits.join(" ")}</p>` : "";
+}
+function personalTitleHtml(t) {
+  const rating = personal.ratings[t.id] || 0, v = personal.viewings[t.id] || { date: "", rewatches: 0 };
+  return `<div class="detail-box personal-box"><h4>⭐ La mia scheda personale</h4>
+    <div class="card-foot">${personalBtns(t)}</div>
+    <p><strong>Il mio voto:</strong>
+      <span class="star-row" role="group" aria-label="Voto personale da 1 a 5 stelle">
+      ${[1,2,3,4,5].map(n => `<button class="star-btn ${n <= rating ? "on" : ""}" data-rate="${t.id}:${n}" aria-pressed="${n === rating}" aria-label="Dai ${n} ${n === 1 ? "stella" : "stelle"}">${n <= rating ? "★" : "☆"}</button>`).join("")}
+      </span>${rating ? `<button class="linklike" data-rate="${t.id}:0">togli voto</button>` : `<span class="muted small">tocca le stelle</span>`}</p>
+    <label class="personal-field">La mia nota
+      <textarea id="personalNote" rows="3" maxlength="2000" placeholder="Cosa ti è piaciuto? Con chi l'hai visto? Cosa vuoi ricordare?">${esc(personal.notes[t.id] || "")}</textarea>
+    </label>
+    <div class="planner-options">
+      <label>Data di visione <input type="date" id="personalDate" value="${esc(v.date || "")}" aria-label="Data di visione"></label>
+      <span><strong>Rivisioni:</strong> ${v.rewatches || 0}
+        <button class="btn btn-ghost btn-small" data-rewatch="${t.id}:-1" aria-label="Diminuisci rivisioni">−</button>
+        <button class="btn btn-ghost btn-small" data-rewatch="${t.id}:1" aria-label="Aggiungi una rivisione">+ Rivisto</button></span>
+    </div>
+    <p id="personalMsg" class="muted small" aria-live="polite"></p></div>`;
+}
+function refreshPersonalUI(reopen) {
+  renderTimeline(); renderCharacters(); renderAltri(); renderMyList(); renderStats();
+  if (reopen && currentModalTitle && !$("#modal").hidden) openTitle(currentModalTitle);
+  if (reopen && currentModalChar && !$("#modal").hidden) openCharacter(currentModalChar);
+}
+document.addEventListener("click", e => {
+  const favT = e.target.closest("[data-fav-title]");
+  const wl = e.target.closest("[data-watchlist]");
+  const favC = e.target.closest("[data-fav-char]");
+  const rate = e.target.closest("[data-rate]");
+  const rew = e.target.closest("[data-rewatch]");
+  if (!favT && !wl && !favC && !rate && !rew) return;
+  e.stopPropagation();
+  if (favT) toggleIn(personal.favTitles, favT.dataset.favTitle);
+  if (wl) toggleIn(personal.watchlist, wl.dataset.watchlist);
+  if (favC) toggleIn(personal.favChars, favC.dataset.favChar);
+  if (rate) { const [id, n] = rate.dataset.rate.split(":"); +n ? personal.ratings[id] = +n : delete personal.ratings[id]; }
+  if (rew) {
+    const [id, d] = rew.dataset.rewatch.split(":");
+    const v = personal.viewings[id] || { date: "", rewatches: 0 };
+    v.rewatches = Math.min(99, Math.max(0, (v.rewatches || 0) + (+d)));
+    personal.viewings[id] = v;
+    if (+d > 0 && !watched.has(id)) { watched.add(id); store.watched = watched; }
+  }
+  savePersonal();
+  refreshPersonalUI(true);
+  if (rew) refreshWatchedUI();
+});
+document.addEventListener("input", e => {
+  if (e.target.id === "personalNote" && currentModalTitle) {
+    const v = e.target.value;
+    v.trim() ? personal.notes[currentModalTitle] = v.slice(0, 2000) : delete personal.notes[currentModalTitle];
+    savePersonal(); renderMyList();
+    const m = $("#personalMsg"); if (m) m.textContent = "Nota salvata su questo dispositivo.";
+  }
+});
+document.addEventListener("change", e => {
+  if (e.target.id === "personalDate" && currentModalTitle) {
+    const v = personal.viewings[currentModalTitle] || { date: "", rewatches: 0 };
+    v.date = e.target.value || "";
+    personal.viewings[currentModalTitle] = v;
+    savePersonal(); refreshPersonalUI(false);
+    const m = $("#personalMsg"); if (m) m.textContent = "Data di visione salvata.";
+  }
+});
+function myListTitles() {
+  const filter = $("#myListFilter")?.value || "tutti";
+  const sort = $("#myListSort")?.value || "titolo";
+  let ids;
+  if (filter === "preferiti") ids = personal.favTitles;
+  else if (filter === "da-vedere") ids = personal.watchlist;
+  else if (filter === "votati") ids = Object.keys(personal.ratings);
+  else if (filter === "note") ids = Object.keys(personal.notes);
+  else if (filter === "personaggi") ids = [];
+  else ids = [...new Set([...personal.favTitles, ...personal.watchlist, ...Object.keys(personal.ratings), ...Object.keys(personal.notes)])];
+  const list = ids.map(id => byId.get(id)).filter(Boolean);
+  const by = {
+    titolo: (a, b) => a.title.localeCompare(b.title, "it"),
+    anno: (a, b) => a.year - b.year || a.title.localeCompare(b.title, "it"),
+    voto: (a, b) => (personal.ratings[b.id] || 0) - (personal.ratings[a.id] || 0) || a.title.localeCompare(b.title, "it"),
+    visione: (a, b) => (personal.viewings[b.id]?.date || "").localeCompare(personal.viewings[a.id]?.date || "") || a.title.localeCompare(b.title, "it"),
+  };
+  return list.sort(by[sort] || by.titolo);
+}
+function renderMyList() {
+  const grid = $("#myListGrid"); if (!grid) return;
+  const filter = $("#myListFilter")?.value || "tutti";
+  const list = myListTitles();
+  const chars = personal.favChars.map(id => charById.get(id)).filter(Boolean);
+  $("#myListSummary").innerHTML = `<div class="stats-grid">
+    ${[[personal.favTitles.length, "titoli preferiti"], [personal.watchlist.length, "da vedere"],
+       [Object.keys(personal.ratings).length, "titoli votati"], [Object.keys(personal.notes).length, "note personali"],
+       [chars.length, "personaggi preferiti"],
+       [Object.values(personal.viewings).reduce((s, v) => s + (v.rewatches || 0), 0), "rivisioni totali"]]
+      .map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("")}</div>`;
+  grid.innerHTML = list.map(t => titleCard(t)).join("");
+  const showChars = filter === "tutti" || filter === "personaggi";
+  $("#myCharsGrid").innerHTML = showChars && chars.length
+    ? `<h3 class="subhead" style="grid-column:1/-1">Personaggi preferiti</h3>` + chars.map(charCard).join("") : "";
+  $("#myListCount").textContent = list.length || (showChars && chars.length)
+    ? `${list.length} titoli${showChars && chars.length ? ` · ${chars.length} personaggi preferiti` : ""}`
+    : "Ancora niente qui: apri un titolo e tocca ☆ Preferito o 🔖 Segna da vedere, oppure dai un voto e scrivi una nota.";
+}
+const MOOD_WORDS = {
+  leggero: ["divertente", "umorismo", "commedia", "avventura", "famiglia", "leggero", "amicizia", "giovane", "scuola", "spazio"],
+  epico: ["battaglia", "guerra", "infinito", "universo", "minaccia", "squadra", "potente", "destino", "sacrificio", "multiverso"],
+  emozionante: ["famiglia", "perdita", "cuore", "amore", "lutto", "sacrificio", "amicizia", "passato", "ritorno", "identità"],
+};
+function tonightPick() {
+  const minutes = +($("#tonightMinutes")?.value || 120);
+  const mood = $("#tonightMood")?.value || "qualsiasi";
+  const type = $("#tonightType")?.value || "";
+  const includeRewatch = $("#tonightRewatch")?.checked;
+  const words = MOOD_WORDS[mood] || [];
+  const scored = TITLES.filter(t => !t.upcoming)
+    .filter(t => !type || t.type === type || (type === "Serie" && t.type === "Animazione"))
+    .filter(t => includeRewatch || !watched.has(t.id))
+    .map(t => {
+      const episodic = ["Serie", "Animazione"].includes(t.type);
+      const need = episodic ? 45 : durationMin(t);
+      if (need == null || need > minutes) return null;
+      const text = norm(t.title + " " + (spoilerNone() ? "" : t.synopsis + " " + t.why));
+      let score = Math.random() * 3, why = [];
+      const moodHits = words.filter(w => text.includes(norm(w))).length;
+      if (moodHits) { score += moodHits * 2; why.push(`ha il tono ${mood} che cercavi`); }
+      if (personal.watchlist.includes(t.id)) { score += 5; why.push("è nella tua lista «Da vedere»"); }
+      if (personal.favTitles.includes(t.id)) { score += 3; why.push("è tra i tuoi preferiti"); }
+      if ((t.characters || []).some(id => personal.favChars.includes(id))) { score += 3; why.push("c'è un tuo personaggio preferito"); }
+      if (personal.ratings[t.id]) { score += personal.ratings[t.id]; why.push(`l'hai votato ${personal.ratings[t.id]}/5`); }
+      if (!watched.has(t.id)) { score += 2; why.push("non l'hai ancora visto"); }
+      else why.push("è una rivisione che vale la serata");
+      why.push(episodic ? `un episodio dura circa 45 minuti, ci sta nelle tue ${minutes} minuti` : `dura ${t.duration}, ci sta nel tempo che hai`);
+      return { t, score, why, episodic };
+    }).filter(Boolean).sort((a, b) => b.score - a.score);
+  const box = $("#tonightResult");
+  if (!scored.length) {
+    box.innerHTML = `<p class="muted">Con questi criteri non trovo un titolo adatto: prova ad aumentare il tempo o a includere le rivisioni.</p>`;
+    return;
+  }
+  const pick = scored[Math.floor(Math.random() * Math.min(3, scored.length))];
+  box.innerHTML = `<div class="tonight-pick"><h4>Stasera guarda: ${esc(pick.t.title)} (${pick.t.year})</h4>
+    <p><strong>Perché:</strong> ${esc(pick.why.slice(0, 4).join("; "))}.</p>
+    <p class="muted">${esc(watchWhere(pick.t))}</p>
+    <div class="card-foot"><button class="btn btn-red btn-small" data-open-title="${pick.t.id}">Apri la scheda</button>
+    <button class="btn btn-ghost btn-small" id="tonightAgain">Un'altra idea</button></div></div>`;
+  $("#tonightAgain")?.addEventListener("click", tonightPick);
+}
+async function shareProgressCard() {
+  const msg = $("#progressCardMsg");
+  try {
+    const total = mcu.filter(t => !t.upcoming).length;
+    const seen = mcu.filter(t => watched.has(t.id)).length;
+    const pct = total ? Math.round(seen / total * 100) : 0;
+    const badges = lsGet("um-badges", []);
+    const hero = charById.get(lsGet("um-hero-result", null));
+    const canvas = document.createElement("canvas"); canvas.width = 1080; canvas.height = 1350;
+    const ctx = canvas.getContext("2d");
+    const grad = ctx.createLinearGradient(0, 0, 1080, 1350);
+    grad.addColorStop(0, "#070a18"); grad.addColorStop(.55, "#123a6e"); grad.addColorStop(1, "#5c0f1c");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, 1080, 1350);
+    ctx.strokeStyle = "#f2b705"; ctx.lineWidth = 10; ctx.strokeRect(36, 36, 1008, 1278);
+    try {
+      const url = await ART.rasterUrl("assets/logo.webp.b64");
+      if (url) { const img = new Image(); await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+        ctx.save(); ctx.beginPath(); ctx.arc(540, 300, 190, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(img, 350, 110, 380, 380); ctx.restore(); }
+    } catch {}
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#f2b705"; ctx.font = "800 44px system-ui, sans-serif"; ctx.fillText("IL MIO VIAGGIO MARVEL", 540, 590);
+    ctx.fillStyle = "#fff"; ctx.font = "900 150px system-ui, sans-serif"; ctx.fillText(pct + "%", 540, 760);
+    ctx.font = "600 42px system-ui, sans-serif"; ctx.fillStyle = "#e8e4f5";
+    ctx.fillText(`${seen} di ${total} titoli MCU visti`, 540, 840);
+    ctx.fillText(`${badges.length} traguardi · ${personal.favTitles.length} preferiti`, 540, 910);
+    if (hero) ctx.fillText(`Il mio eroe: ${hero.alias || hero.name}`, 540, 980);
+    ctx.fillStyle = "#f2b705"; ctx.font = "700 36px system-ui, sans-serif";
+    ctx.fillText("UNIVERSO MARVEL · FILM & SERIE", 540, 1180);
+    ctx.font = "500 30px system-ui, sans-serif"; ctx.fillStyle = "#b8b4c8";
+    ctx.fillText("Progetto fan non ufficiale · illustrazioni originali", 540, 1240);
+    const blob = await new Promise(res => canvas.toBlob(res, "image/png"));
+    if (!blob) throw new Error("canvas");
+    const file = new File([blob], "il-mio-progresso-marvel.png", { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: "Il mio progresso Marvel", text: `Ho visto il ${pct}% dell'MCU!` });
+      if (msg) msg.textContent = "Carta condivisa. Per salvarla in Foto, nel menu scegli «Salva immagine».";
+    } else {
+      const url = URL.createObjectURL(blob); const a = document.createElement("a");
+      a.href = url; a.download = "il-mio-progresso-marvel.png"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      if (msg) msg.textContent = "Carta scaricata: su iPhone la trovi nell'app File, in Download.";
+    }
+  } catch (e) {
+    if (e && e.name === "AbortError") { if (msg) msg.textContent = "Condivisione annullata: riprova quando vuoi."; return; }
+    if (msg) msg.textContent = "Non riesco a creare la carta su questo dispositivo. Puoi fare uno screenshot della tua lista.";
+  }
+}
+function initPersonal() {
+  renderMyList();
+  $("#myListFilter")?.addEventListener("change", renderMyList);
+  $("#myListSort")?.addEventListener("change", renderMyList);
+  $("#tonightGo")?.addEventListener("click", tonightPick);
+  $("#progressCardBtn")?.addEventListener("click", shareProgressCard);
+  $$("[data-reset-part]").forEach(btn => btn.addEventListener("click", () => {
+    const part = btn.dataset.resetPart;
+    const labels = { notes: "tutte le tue note personali", ratings: "tutti i tuoi voti",
+      favorites: "preferiti e lista da vedere", progress: "titoli visti ed episodi segnati" };
+    if (!confirm(`Cancellare ${labels[part]}? Il resto dei tuoi dati non viene toccato.`)) return;
+    if (part === "notes") personal.notes = {};
+    if (part === "ratings") personal.ratings = {};
+    if (part === "favorites") { personal.favTitles = []; personal.favChars = []; personal.watchlist = []; }
+    if (part === "progress") { watched = new Set(); store.watched = watched; episodes = {}; saveEpisodes(); }
+    savePersonal(); refreshPersonalUI(false); refreshWatchedUI();
+    const m = $("#backupMsg"); if (m) m.textContent = "✅ Reset fatto: ho cancellato solo la parte scelta.";
+  }));
+}
+window.UM_PERSONAL = { sanitizePersonal, get: () => personal };
+
 /* ---------- 5. Backup progresso ---------- */
 function backupData() {
   return {
     app: "universo-marvel-film-serie",
-    version: 2,
+    version: 3,
     exportedAt: new Date().toISOString(),
     watched: [...watched],
     path: currentPath,
@@ -1012,12 +1293,13 @@ function backupData() {
     customPath: customPrefs,
     quizBest: lsGet("um-quiz-best", null),
     planner: plannerPrefs,
+    personal,
   };
 }
 function validateBackup(obj) {
   if (!obj || typeof obj !== "object" || Array.isArray(obj)) return { error: "Il file non contiene un backup valido." };
   if (obj.app !== "universo-marvel-film-serie") return { error: "Questo file non è un backup di Universo Marvel — Film & Serie." };
-  if (![1, 2].includes(obj.version)) return { error: `Versione backup non supportata (${obj.version}).` };
+  if (![1, 2, 3].includes(obj.version)) return { error: `Versione backup non supportata (${obj.version}).` };
   if (!Array.isArray(obj.watched) || obj.watched.some(x => typeof x !== "string"))
     return { error: "Elenco dei titoli visti non valido." };
   const known = obj.watched.filter(id => byId.has(id));
@@ -1057,7 +1339,8 @@ function validateBackup(obj) {
       planIds: Array.isArray(obj.customPath.planIds) ? obj.customPath.planIds.filter(id => byId.has(id)) : null,
     };
   }
-  return { data: { watched: known, unknown, path, order: ord, spoiler: !!obj.spoiler, spoilerLevel: spoilerLevelIn, textSize: textSizeIn, episodes: episodesIn, badges: badgesIn, heroResult: heroIn, tvMode: !!obj.tvMode, customPath: customIn, quizBest, planner, exportedAt: obj.exportedAt || null } };
+  const personalIn = sanitizePersonal(obj.personal);
+  return { data: { watched: known, unknown, path, order: ord, spoiler: !!obj.spoiler, spoilerLevel: spoilerLevelIn, textSize: textSizeIn, episodes: episodesIn, badges: badgesIn, heroResult: heroIn, tvMode: !!obj.tvMode, customPath: customIn, quizBest, planner, personal: personalIn, exportedAt: obj.exportedAt || null } };
 }
 function applyBackup(d) {
   watched = new Set(d.watched);
@@ -1078,6 +1361,7 @@ function applyBackup(d) {
   setSpoilerLevel(d.spoilerLevel || (d.spoiler ? "completi" : "leggeri"));
   if (d.quizBest != null) lsSet("um-quiz-best", d.quizBest);
   if (d.planner) { plannerPrefs = d.planner; lsSet("um-planner", plannerPrefs); initPlanner(); }
+  personal = sanitizePersonal(d.personal); savePersonal();
   setOrder(d.order);
   syncPathTabs();
   refreshWatchedUI();
@@ -1119,6 +1403,7 @@ function initBackup() {
           <li><strong>${data.watched.length}</strong> titoli visti${data.unknown ? ` (${data.unknown} non riconosciuti, verranno ignorati)` : ""}</li>
           <li>Percorso: ${esc(data.path)} · ordine timeline: ${data.order === "chrono" ? "cronologico" : "di uscita"} · spoiler: ${esc(data.spoilerLevel)} · testo: ${esc(data.textSize)} · episodi segnati: ${Object.values(data.episodes || {}).reduce((s, x) => s + x.length, 0)}</li>
           <li>Record quiz: ${data.quizBest != null ? data.quizBest + "/10" : "nessuno"} · piano maratona: ${data.planner?.planIds?.length ? data.planner.planIds.length + " titoli" : "nessuno"}</li>
+          <li>Preferiti: ${data.personal.favTitles.length} titoli, ${data.personal.favChars.length} personaggi · da vedere: ${data.personal.watchlist.length} · voti: ${Object.keys(data.personal.ratings).length} · note: ${Object.keys(data.personal.notes).length}</li>
           ${data.exportedAt ? `<li class="muted">Backup creato il ${esc(new Date(data.exportedAt).toLocaleString("it-IT"))}</li>` : ""}
         </ul>
         <p class="muted small">Importando, il progresso attuale su questo dispositivo verrà sostituito.</p>
@@ -1247,6 +1532,7 @@ function initFeatures() {
   renderStats();
   initPhase2();
   initPhase3();
+  initPersonal();
 }
 
 /* ================= Fase 2 v5.2: pacchetto spettacolare ================= */

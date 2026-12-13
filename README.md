@@ -76,3 +76,11 @@ Solo per verificare elenco, fasi e date di uscita; nessun testo è stato copiato
 - «Altri universi» è una selezione dei principali titoli non-MCU, non un catalogo esaustivo di ogni produzione Marvel storica.
 - Progresso salvato sul dispositivo (localStorage), non sincronizzato tra dispositivi: usa Esporta/Importa backup nei Percorsi per spostarlo.
 - Offline e installazione PWA vanno provati su iPhone reale (Safari): il service worker è verificato a livello di registrazione/asset, non su dispositivo fisico.
+
+## v6.1 — La mia lista (13 dicembre 2026)
+
+- Preferiti per titoli e personaggi, watchlist «Da vedere» separata dai visti, voto personale 1–5, note per titolo, data di visione e contatore rivisioni.
+- Sezione «La mia lista» con filtri e ordinamenti; «Scegli per me stasera» per tempo, umore e tipo, con spiegazione della scelta.
+- Ricerca globale raggruppata: titoli, personaggi, collegamenti, scene post-credit e dove guardare in Italia (rispetta il livello spoiler).
+- Filtri timeline per preferiti e voto minimo; carta del progresso PNG condivisibile/scaricabile.
+- Backup v3 con tutti i dati personali, compatibile con backup v1/v2; reset selettivo con conferma (note, voti, preferiti/da vedere, progresso).

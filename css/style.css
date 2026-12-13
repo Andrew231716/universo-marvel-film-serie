@@ -739,3 +739,21 @@ body.tv-mode :focus-visible{outline-width:5px}
 .upcoming-date{display:flex;flex-direction:column;gap:4px}
 .upcoming-date strong{color:var(--gold);font-size:1.12rem}
 @media (max-width:700px){.upcoming-card{grid-template-columns:1fr}}
+
+/* v6.1 personale */
+.personal-btn{border:1.5px solid var(--line);border-radius:999px;padding:8px 13px;font-weight:800;background:rgba(255,255,255,.05);min-height:44px}
+.personal-btn.on{border-color:var(--gold);color:var(--gold);background:rgba(242,183,5,.12)}
+.personal-line{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.my-rating{color:var(--gold);letter-spacing:.12em;font-size:1.05rem}
+.personal-box textarea{width:100%;background:#0d0d18;color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:12px;font:inherit;resize:vertical}
+.personal-field{display:block;font-weight:800;margin:12px 0}
+.personal-field textarea{margin-top:6px}
+.star-row{display:inline-flex;gap:2px;vertical-align:middle}
+.star-btn{font-size:1.7rem;line-height:1;padding:6px;color:var(--muted);min-width:44px;min-height:44px}
+.star-btn.on{color:var(--gold)}
+.personal-box input[type=date]{background:#0d0d18;color:var(--ink);border:2px solid var(--line);border-radius:999px;padding:10px 14px;font:inherit;min-height:44px}
+.tonight-pick{border:1.5px solid rgba(245,197,66,.55);border-radius:18px;padding:18px;margin-top:14px;background:rgba(242,183,5,.07)}
+.reset-box{flex-basis:100%;border-top:1px solid var(--line);padding-top:14px}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.tool-mylist{background:linear-gradient(150deg,#123a6e,#3d1160)}
+@media(max-width:640px){.personal-btn{flex:1}.star-btn{min-width:44px}}
