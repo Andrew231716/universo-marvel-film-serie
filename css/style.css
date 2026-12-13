@@ -769,3 +769,174 @@ button,a,select,input,textarea{min-height:44px}
 .mainnav button[aria-current="page"],.bottomnav button[aria-current="page"]{font-weight:900}
 @media (prefers-reduced-motion:reduce){.splash{display:none!important}}
 @media (max-width:640px){.changelog{grid-template-columns:1fr}.toolbar select,.toolbar input{flex:1 1 42%}}
+
+/* ============ v7.1 · FIX LAYOUT MOBILE (screenshot Andrea) ============ */
+/* Causa: topbar flex senza wrap (brand+ricerca+TV+2 select ~655px) allargava
+   il layout viewport oltre il telefono: Safari zoomava fuori, hero al 60%. */
+html,body{max-width:100%}
+body{overflow-x:clip}
+img,svg,video,canvas{max-width:100%}
+main,footer{width:100%;min-width:0}
+.view,.guide-card,.title-card,.char-card,.link-card,.phase-block,.detail-box,
+.continue-box,.planner-box,.quiz-box,.tool-card,.saga-card,.badge-card,
+.daily-card,.upcoming-card,.stats-box,.notify-box,.custom-path-box{min-width:0}
+h1,h2,h3,p,li,.chip,.btn{overflow-wrap:break-word}
+.char-grid{grid-template-columns:repeat(auto-fill,minmax(min(252px,100%),1fr))}
+.title-grid{grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr))}
+.link-list{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
+.badge-grid{grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr))}
+.stats-grid{grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr))}
+.changelog{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
+.cards-3,.saga-grid,.tools-row,.daily-box,.detail-grid,.quiz-options,
+.graph-wrap,.continue-box,.compare-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:900px){
+  .cards-3,.saga-grid,.tools-row,.daily-box,.detail-grid,.quiz-options,
+  .graph-wrap,.continue-box{grid-template-columns:minmax(0,1fr)}
+}
+.topbar{flex-wrap:wrap}
+.brand{min-width:0}
+.top-actions{min-width:0}
+.top-select{min-width:0}
+.top-select select{min-width:0;max-width:100%}
+
+@media (max-width:640px){
+  /* Header su due righe: logo+ricerca+TV / Spoiler+Testo a tutta larghezza */
+  .topbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px 10px}
+  .brand{order:1;flex:1 1 0;min-width:0;gap:9px;padding:0}
+  .brand-mark{width:44px;height:44px}
+  .brand-text{font-size:.86rem;white-space:normal}
+  .brand-text small{letter-spacing:.24em}
+  .top-actions{display:contents}
+  .icon-btn{order:2;flex:none;width:48px;height:48px;padding:0;display:grid;place-items:center;font-size:1.15rem}
+  #tvToggle{order:3}
+  .top-select{order:4;flex:1 1 0;min-width:0;gap:6px;font-size:.8rem}
+  .top-select select{flex:1 1 0;min-width:0;width:100%;min-height:44px;padding:8px 8px;font-size:.9rem}
+  .toolbar{top:126px;padding:10px;gap:8px}
+  .segmented{flex:1 1 100%;min-width:0}
+  .seg{flex:1 1 0;min-width:0;padding:9px 6px;font-size:.86rem;text-align:center}
+  .toolbar select,.toolbar input[type=search]{flex:1 1 42%;min-width:0;max-width:100%}
+  input[type=search]{min-width:0}
+  .check-inline{min-width:0}
+
+  main{padding:0 12px 150px}
+  footer{padding:30px 14px 150px}
+  .footer-logo{flex-wrap:wrap;justify-content:center;text-align:center}
+  .footer-logo .hero-wordmark span{font-size:1.15rem}
+
+  /* Hero a tutta larghezza, una colonna */
+  .hero{min-height:0;margin-top:14px;border-radius:24px}
+  .hero-copy{max-width:none;padding:24px 18px 22px}
+  .hero-logo{gap:12px;margin-bottom:14px;min-width:0}
+  .hero-logo img{width:58px;height:58px}
+  .hero-wordmark{min-width:0}
+  .hero-wordmark span{font-size:clamp(1.05rem,5.6vw,1.35rem);letter-spacing:.01em}
+  .hero-wordmark small{font-size:.6rem;letter-spacing:.34em}
+  .kicker{letter-spacing:.13em;font-size:.72rem}
+  .hero h1{font-size:clamp(2rem,10.5vw,2.75rem)}
+  .lead{font-size:1rem;max-width:none}
+  .hero-cta{flex-direction:column;align-items:stretch;gap:10px;margin:16px 0}
+  .hero-cta .btn{text-align:center;width:100%}
+  .hero-stats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}
+  .hero-stats .stat{min-width:0;padding:10px 12px}
+  .stat span{font-size:.72rem}
+  .hero-art-note{font-size:.78rem}
+
+  .section-head{margin:36px 0 14px}
+  .section-head.big{padding:20px 18px;border-radius:22px}
+  h2{font-size:clamp(1.35rem,7vw,1.9rem)}
+  .guide-card h3,.guide-card p,.guide-card .btn{margin-left:16px;margin-right:16px}
+  .continue-body{padding:18px}
+  .tool-card,.planner-box,.quiz-box{padding:18px}
+  .saga-card{padding:18px}
+  .saga-hero{width:56px;height:56px}
+  .phase-block{padding:16px}
+  .phase-stat{grid-template-columns:48px minmax(0,1fr) 64px;gap:8px;font-size:.88rem}
+
+  .t-item{grid-template-columns:42px minmax(0,1fr);gap:9px}
+  .timeline::before{left:19px}
+  .t-badge{width:42px;height:42px;font-size:.8rem}
+  .title-card{grid-template-columns:minmax(0,1fr)}
+  .tbody{padding:14px 15px;min-width:0}
+  .title-card h3{font-size:1.12rem}
+  .card-foot{gap:8px}
+  .personal-btn{flex:1 1 42%;min-width:0;padding:8px 9px;font-size:.9rem}
+
+  .char-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:11px}
+  .char-portrait{height:auto;aspect-ratio:1/.9}
+  .char-body{padding:11px 12px 13px}
+  .char-card h3{font-size:1.02rem}
+  .char-card p{font-size:.88rem}
+
+  .graph-box{max-width:100%;overflow-x:auto;padding:8px}
+  #graph{min-width:540px}
+  .link-covers{grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr)}
+  .compare-grid{gap:9px}
+  .compare-list li{padding:7px 8px;gap:6px;font-size:.88rem}
+  .compare-list .path-num{width:30px;height:30px;font-size:.85rem}
+  .compare-list .title-link{min-width:0}
+
+  .path-list li{padding:12px;gap:10px;flex-wrap:wrap}
+  .path-main{flex:1 1 0;min-width:0}
+  .progress-box{padding:14px}
+  .progress-bar{flex:1 1 100%;min-width:0}
+  .planner-options{gap:10px}
+  .planner-options label{flex-wrap:wrap}
+  .backup-box{padding:16px}
+  .backup-actions{width:100%}
+  .backup-actions .btn{flex:1 1 42%;text-align:center}
+  .custom-chars{max-height:190px}
+  .upcoming-card{padding:15px}
+  .badge-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:11px}
+  .badge-card{padding:14px 10px}
+  .daily-card{padding:15px}
+  .stats-box,.notify-box,.custom-path-box{padding:15px}
+
+  .overlay{padding:10px 8px calc(18px + env(safe-area-inset-bottom))}
+  .overlay-card{width:100%;max-width:100%;padding:16px 14px;border-radius:22px}
+  .overlay-head input{min-width:0}
+  .char-hero{grid-template-columns:minmax(0,1fr);gap:14px}
+  .char-hero-portrait{max-width:210px;width:100%}
+  .search-hit{padding:10px 8px;gap:9px}
+  .search-thumb{width:58px;height:38px}
+  .search-thumb.round{width:42px;height:42px}
+  .mini-thumb{width:48px;height:30px}
+  .star-row{flex-wrap:wrap}
+  .personal-box input[type=date]{max-width:100%}
+  .update-banner{left:12px;right:12px;transform:none;max-width:none}
+
+  .bottomnav{left:8px;right:8px;padding:6px}
+  .bottomnav button{min-width:0;padding:7px 1px}
+  .bottomnav button span{font-size:.6rem;letter-spacing:.02em}
+  .bottomnav button svg{width:21px;height:21px}
+}
+
+/* Testo grande e TV su telefono: niente overflow, nav sempre raggiungibile */
+@media (max-width:640px){
+  html[data-text="grande"] .brand-text{font-size:.8rem}
+  html[data-text="grande"] .top-select{font-size:.74rem}
+  html[data-text="grande"] .hero h1{font-size:clamp(1.9rem,10vw,2.5rem)}
+  body.tv-mode{font-size:1.05rem}
+  body.tv-mode main{max-width:100%}
+  body.tv-mode .btn,body.tv-mode .seg,body.tv-mode select{padding:12px 14px;font-size:1rem}
+  body.tv-mode .bottomnav{display:flex}
+  body.tv-mode .hero h1{font-size:clamp(2rem,10.5vw,2.75rem)}
+}
+
+/* v7.1b · correzioni da screenshot QA reale */
+.tcover,.guide-art{width:100%;max-width:100%}
+.cover-lead{max-width:44%}
+.cover-second{max-width:36%}
+@media (max-width:640px){
+  .brand{flex:1 1 calc(100% - 112px)}
+  .top-select{flex:1 1 calc(50% - 4px)}
+  .toolbar input[type=checkbox]{flex:none;width:22px;height:22px;min-height:22px}
+  .check-inline{flex:1 1 42%}
+  .tcover{aspect-ratio:auto;width:100%}
+  .guide-art{aspect-ratio:auto}
+}
+@media (max-width:640px){
+  .seg{font-size:.8rem;padding:9px 3px}
+  .compare-list li{font-size:.84rem}
+  .compare-list .path-num{width:27px;height:27px}
+  .compare-list .muted{font-size:.78rem}
+}

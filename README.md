@@ -92,6 +92,10 @@ Solo per verificare elenco, fasi e date di uscita; nessun testo è stato copiato
 - Altri universi divisi per gruppo (Defenders, Marvel Television, X-Men e mutanti, Spider-Man e Sony, altri film, animazione) con ordine consigliato interno, episodi segnabili dove il conteggio è noto e dove guardare in Italia con disclaimer.
 - Audit dati: corretti personaggi principali fuorvianti in alcune voci altri universi, test di validazione rafforzati (duplicati, anni, post-credit, gruppi/ordini/dove guardare, asset ritratti/copertine).
 
+## v7.1 — Layout telefono corretto (13 dicembre 2026)
+
+Fix dallo screenshot iPhone di Andrea: la topbar flex senza wrap (~655px) allargava il layout viewport oltre il telefono, Safari zoomava fuori e hero/contenuti occupavano solo il 60% a sinistra con header tagliato. Ora su mobile header su due righe (logo+ricerca+TV / Spoiler+Testo), hero e contenuti a tutta larghezza, statistiche 2×2 complete, griglie `minmax(0,1fr)`, audit overflow su tutte le viste a 390/430px con Chromium headless (scrollWidth = clientWidth), testo Grande e modalità TV verificati.
+
 ## v7.0 — Qualità definitiva (13 dicembre 2026)
 
 - Sezione «Aiuto & Novità»: installazione iPhone passo passo (Safari → Condividi → Aggiungi a schermata Home), offline/aggiornamenti con controllo manuale, backup, changelog versioni e FAQ in italiano semplice.
