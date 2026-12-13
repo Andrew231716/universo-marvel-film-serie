@@ -1,5 +1,5 @@
 "use strict";
-/* Illustrazioni RASTER originali generate per questa guida fan (v4.3).
+/* Illustrazioni RASTER originali generate per questa guida fan (v4.4).
    Nessun poster/fotogramma/logo ufficiale, nessun volto di attore.
    Ritratti dipinti in assets/portraits/<id>.webp;
    copertine e sfondi in assets/scenes/<tema>.webp. */
@@ -12,7 +12,7 @@
     "okoye","pepper-potts","happy-hogan","wong","valkyrie","maya-lopez",
     "john-walker","sylvie","mobius","cassie-lang","adam-warlock","sentry-bob",
     "simon-williams",
-    /* v4.3: eroi originali generici dipinti ad alta definizione, ispirati ai ruoli (non artwork ufficiale) */
+    /* v4.4: eroi originali generici dipinti ad alta definizione, ispirati ai ruoli (non artwork ufficiale) */
     "tony-stark","steve-rogers","thor","bruce-banner","natasha-romanoff","clint-barton",
     "nick-fury","loki","peter-parker","stephen-strange","wanda-maximoff","vision",
     "sam-wilson","bucky-barnes","t-challa","shuri","carol-danvers","scott-lang",

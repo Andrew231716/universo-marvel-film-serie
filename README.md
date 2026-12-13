@@ -8,7 +8,7 @@ Guida fan **non ufficiale**, in italiano semplice e mobile-first, ai **film e al
 
 - **Home immersiva** con grande illustrazione raster dipinta (eroi davanti a un portale cosmico sopra la città), percorso guidato «Da dove inizio?», statistiche e glossario in parole semplici.
 - **Timeline** MCU con doppio ordine (uscita / cronologico), filtri per fase e tipo, ricerca, «solo da vedere». Le collocazioni approssimative (serie, multiverso) sono segnalate.
-- **Personaggi**: griglia ricercabile e filtrabile (eroi, villain, alleati, anti-eroi) con **ritratti raster dipinti** per tutti i 71 personaggi (35 ritratti dedicati e 36 eroi originali generici ispirati ai ruoli dei protagonisti; in v4.3, 27 protagonisti ridisegnati in fogli 3×3 più grandi e dettagliati, gli altri 9 e tutti gli asset esistenti migliorati con upscale e nitidezza), schede con poteri, relazioni, prima apparizione e titoli chiave.
+- **Personaggi**: griglia ricercabile e filtrabile (eroi, villain, alleati, anti-eroi) con **ritratti raster dipinti** per tutti i 71 personaggi (35 ritratti dedicati e 36 eroi originali generici ispirati ai ruoli dei protagonisti; in v4.3, 27 protagonisti ridisegnati in fogli 3×3 più grandi e dettagliati; in v4.4 anche gli altri 9 ridisegnati in fogli 3×1 con ritratti grandi, e tutti gli asset migliorati con upscale e nitidezza), schede con poteri, relazioni, prima apparizione e titoli chiave.
 - **Collegamenti**: mappa interattiva + elenco accessibile (gemme, personaggi ponte, eventi, post-credit, setup/payoff), spiegati in italiano semplice.
 - **Fasi & Saghe**: Saga dell'Infinito (Fasi 1–3) e Saga del Multiverso (Fasi 4–6), con obiettivo narrativo e titoli.
 - **Percorsi di visione**: prima volta, cronologico, essenziale, per personaggio; checklist «visto» con progresso in `localStorage` e reset.
@@ -67,7 +67,7 @@ Solo per verificare elenco, fasi e date di uscita; nessun testo è stato copiato
 
 ## Limiti noti
 
-- Illustrazioni raster dipinte originali generate per questa guida: niente immagini ufficiali, per scelta e per copyright. I personaggi sono evocati da costume, colori e accessori, senza ritratti degli attori. Per i 36 protagonisti i ritratti sono eroi originali generici dipinti, ispirati ai ruoli, colori e accessori ma non artwork ufficiale né copie esatte; 27 sono stati ridisegnati più dettagliati in v4.3, mentre Hope, Hank, Quill, Gamora, Drax, Rocket, Groot, Mantis e Nebula mantengono il ritratto v4.1 migliorato in nitidezza.
+- Illustrazioni raster dipinte originali generate per questa guida: niente immagini ufficiali, per scelta e per copyright. I personaggi sono evocati da costume, colori e accessori, senza ritratti degli attori. Per i 36 protagonisti i ritratti sono eroi originali generici dipinti, ispirati ai ruoli, colori e accessori ma non artwork ufficiale né copie esatte; 27 sono stati ridisegnati più dettagliati in v4.3 e gli altri 9 (Hope, Hank, Quill, Gamora, Drax, Rocket, Groot, Mantis e Nebula) in v4.4.
 - Ordine cronologico: alcune serie e i titoli del multiverso hanno collocazione approssimativa (segnalata nell'app).
 - «Altri universi» è una selezione dei principali titoli non-MCU, non un catalogo esaustivo di ogni produzione Marvel storica.
 - Progresso salvato sul dispositivo (localStorage), non sincronizzato tra dispositivi: usa Esporta/Importa backup nei Percorsi per spostarlo.
