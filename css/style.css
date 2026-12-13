@@ -940,3 +940,123 @@ h1,h2,h3,p,li,.chip,.btn{overflow-wrap:break-word}
   .compare-list .path-num{width:27px;height:27px}
   .compare-list .muted{font-size:.78rem}
 }
+
+/* ============ v7.2 · MENU COMPATTO, SCHEDE LIBERE (screenshot Andrea) ============ */
+/* Desktop invariato e ricco: pannelli "aperti" nel flusso, niente pulsanti extra. */
+.settings-btn,.toolbar-toggle{display:none}
+.settings-panel,.toolbar-panel{display:contents}
+.filter-count{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;
+  border-radius:999px;background:linear-gradient(120deg,var(--crimson),var(--red));color:#fff;
+  font-size:.78rem;font-weight:900;vertical-align:middle}
+.topbar{transition:transform .25s ease}
+@media (prefers-reduced-motion:reduce){.topbar{transition:none}}
+
+@media (max-width:640px){
+  /* Header: UNA riga bassa (~60px), si nasconde scorrendo in giù. */
+  .topbar{flex-wrap:nowrap;gap:8px;padding:7px 10px;min-height:60px}
+  body.header-hidden .topbar{transform:translateY(-110%)}
+  .brand{flex:1 1 0;min-width:0;gap:8px}
+  .brand-mark{width:38px;height:38px}
+  .brand-text{font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand-text small{display:none}
+  .top-actions{display:flex;align-items:center;gap:8px;flex:none}
+  .top-actions .icon-btn{width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;font-size:1.1rem}
+  .top-actions .icon-btn span{display:none}
+  .settings-btn{display:grid}
+  /* Spoiler/Testo/TV nel pannello Impostazioni, fuori dal flusso sticky */
+  .settings-panel{display:none;position:absolute;top:calc(100% + 8px);right:10px;z-index:70;
+    width:min(320px,calc(100vw - 20px));padding:14px;border-radius:20px;
+    background:rgba(12,15,36,.97);border:1px solid rgba(245,197,66,.45);
+    box-shadow:0 24px 60px rgba(0,0,0,.65);backdrop-filter:blur(16px)}
+  .settings-panel.open{display:grid;gap:12px}
+  .settings-panel .top-select{flex:none;width:100%;justify-content:space-between;font-size:.92rem}
+  .settings-panel .top-select select{flex:1 1 0;min-width:0;max-width:190px;min-height:44px;font-size:.95rem}
+  .settings-panel #tvToggle{width:100%;height:44px;display:flex;align-items:center;justify-content:center;gap:8px}
+  .settings-panel #tvToggle span{display:inline;font-weight:800}
+
+  /* Intestazioni sezione compatte: le schede arrivano subito */
+  .section-head{margin:24px 0 12px}
+  .section-head.big{margin-top:14px;padding:16px 16px 14px;border-radius:20px}
+  .section-head.big h2{font-size:1.45rem;margin:0 0 6px}
+  .section-head.big p{font-size:.92rem;margin:0;line-height:1.45}
+
+  /* Toolbar: barra compatta sticky, filtri secondari richiudibili */
+  .toolbar{top:68px;margin:10px 0;padding:8px;gap:8px;border-radius:18px;
+    transition:top .25s ease}
+  body.header-hidden .toolbar{top:8px}
+  .toolbar-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    flex:1 1 auto;min-height:44px;padding:8px 14px;font-weight:900;white-space:nowrap}
+  .toolbar-panel{display:none;flex:1 1 100%;min-width:0}
+  .toolbar-panel.open{display:flex;flex-wrap:wrap;gap:8px;max-height:46vh;overflow-y:auto;
+    padding:2px 2px 4px;-webkit-overflow-scrolling:touch}
+  .toolbar-panel select,.toolbar-panel input[type=search]{flex:1 1 42%;min-width:0;min-height:44px}
+  .toolbar-panel .check-inline{flex:1 1 42%;min-height:44px}
+  .toolbar-panel .btn{flex:1 1 42%;min-height:44px}
+  /* Timeline: solo Ordine + Filtri sempre visibili */
+  .timeline-toolbar .segmented{flex:1 1 calc(100% - 112px);min-width:0}
+  .timeline-toolbar .seg{flex:1 1 0;min-width:0;min-height:44px;padding:8px 4px;font-size:.8rem}
+  .timeline-toolbar .toolbar-toggle{flex:0 0 96px}
+  #timelineCount{margin:6px 2px 10px}
+  /* Personaggi: ruoli compatti su una riga scorrevole interna */
+  #roleFilter{flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  #roleFilter::-webkit-scrollbar{display:none}
+  #roleFilter .seg{flex:1 0 auto;min-height:44px;padding:8px 12px;font-size:.84rem}
+
+  /* Schede timeline: copertina più bassa, titolo e testo subito visibili */
+  .tcover{height:168px;min-height:168px}
+  .tbody{padding:12px 14px}
+  .title-card h3{font-size:1.08rem}
+
+  /* Bottom nav più bassa, contenuti mai coperti */
+  .bottomnav{left:8px;right:8px;bottom:calc(6px + env(safe-area-inset-bottom));
+    padding:4px;border-radius:20px}
+  .bottomnav button{min-height:48px;padding:4px 1px;border-radius:15px}
+  .bottomnav button svg{width:19px;height:19px}
+  .bottomnav button span{font-size:.57rem}
+  main{padding-bottom:104px}
+  footer{padding-bottom:112px}
+  .update-banner{bottom:calc(72px + env(safe-area-inset-bottom))}
+
+  /* Testo grande / TV: menu sempre compatto, niente overflow */
+  html[data-text="grande"] .brand-text{font-size:.74rem}
+  html[data-text="grande"] .timeline-toolbar .seg{font-size:.74rem}
+  body.tv-mode .topbar{min-height:60px}
+  body.tv-mode .toolbar{top:68px}
+  body.header-hidden.tv-mode .toolbar{top:8px}
+  body.tv-mode .btn,body.tv-mode .seg,body.tv-mode select{padding:10px 12px;font-size:.95rem}
+  body.tv-mode .section-head.big h2{font-size:1.6rem}
+}
+
+/* v7.2b · correzioni da screenshot QA */
+.filter-count[hidden]{display:none}
+@media (min-width:901px){
+  .topbar{gap:10px;padding:8px 14px}
+  .brand-mark{width:44px;height:44px}
+  .brand-text{font-size:.92rem}
+  .mainnav{flex:1 1 auto;min-width:0}
+  .mainnav button{padding:7px 9px;font-size:.84rem}
+  .top-actions{display:flex;align-items:center;gap:8px;flex:none}
+  .top-select select{max-width:118px}
+}
+@media (max-width:640px){
+  .brand{order:0}
+  .top-actions{order:1}
+  .top-actions .icon-btn{order:0}
+  .timeline-toolbar .segmented{flex:1 1 calc(100% - 100px)}
+  .timeline-toolbar .seg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    font-size:.72rem;letter-spacing:-.02em;padding:8px 2px}
+  .timeline-toolbar .toolbar-toggle{flex:0 0 84px;padding:8px 6px}
+  #roleFilter{flex:1 1 calc(100% - 92px)}
+  #roleFilter .seg{padding:8px 9px;font-size:.8rem}
+  #view-personaggi .toolbar-toggle{flex:0 0 80px;padding:8px 6px}
+  .tcover{height:150px;min-height:150px}
+  .tbody>p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .tbody .meta{margin:8px 0}
+  .card-foot{margin-top:10px}
+  html[data-text="grande"] .timeline-toolbar .seg{font-size:.68rem}
+}
+@media (max-width:640px){
+  body.tv-mode .timeline-toolbar .segmented{flex:1 1 calc(100% - 92px)}
+  body.tv-mode .timeline-toolbar .seg{font-size:.68rem;padding:8px 2px}
+  body.tv-mode .timeline-toolbar .toolbar-toggle{flex:0 0 84px;padding:8px 4px;font-size:.85rem}
+}

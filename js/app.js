@@ -59,7 +59,7 @@ const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const norm = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
-const synopsisText = t => spoilerNone() ? "Sinossi nascosta (spoiler: Nessuno). Alzala a Leggeri in alto per leggerla." : t.synopsis;
+const synopsisText = t => spoilerNone() ? "Sinossi nascosta (spoiler: Nessuno). Alzala a Leggeri da ⚙ Impostazioni per leggerla." : t.synopsis;
 const whyText = t => spoilerNone() ? "Importanza nella saga nascosta a questo livello spoiler." : t.why;
 const powersText = c => spoilerNone() ? "Poteri e abilità nascosti (spoiler: Nessuno)." : c.powers;
 const initials = name => name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
@@ -76,6 +76,9 @@ function show(view) {
   document.body.dataset.view = view;
   $$(".view").forEach(v => v.hidden = v.id !== "view-" + view);
   $$("[data-nav]").forEach(b => { const on = b.dataset.nav === view; b.classList.toggle("active", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  document.body.classList.remove("header-hidden", "settings-open");
+  $("#settingsPanel")?.classList.remove("open");
+  $("#settingsBtn")?.setAttribute("aria-expanded", "false");
   window.scrollTo({ top: 0, behavior: "smooth" });
   $("#main").focus({ preventScroll: true });
 }
@@ -204,6 +207,7 @@ function renderTimeline() {
     (!onlyFav || personal.favTitles.includes(t.id)) &&
     (!minRating || (personal.ratings[t.id] || 0) >= minRating) &&
     (!q || norm(t.title + " " + (t.original || "")).includes(q)));
+  updateTimelineFilterCount();
   $("#timelineCount").textContent = `${list.length} titoli · ${order === "release" ? "ordine di uscita" : "ordine cronologico nella storia"}`;
   $("#timelineList").innerHTML = list.map((t, i) => `
     <div class="t-item">
@@ -448,7 +452,7 @@ function spoilerBlock(text) {
   if (!text) return "";
   return spoilerOn
     ? `<div class="spoiler-box"><strong>⚠ Spoiler:</strong> ${esc(text)}</div>`
-    : `<div class="spoiler-box"><strong>⚠ Nota con spoiler nascosta.</strong> Imposta Spoiler su “Completi” in alto se vuoi leggerla.</div>`;
+    : `<div class="spoiler-box"><strong>⚠ Nota con spoiler nascosta.</strong> Imposta Spoiler su “Completi” da ⚙ Impostazioni se vuoi leggerla.</div>`;
 }
 function episodesHtml(t) {
   if (!["Serie", "Animazione"].includes(t.type)) return "";
@@ -595,6 +599,70 @@ function renderSearch(q) {
   $$("#searchResults [data-search-char]").forEach(b => b.addEventListener("click", () => { $("#searchOverlay").hidden = true; openCharacter(b.dataset.searchChar); }));
 }
 
+
+/* ---------- v7.2: menu compatto, filtri richiudibili ---------- */
+function updateTimelineFilterCount() {
+  const badge = $("#timelineFilterCount");
+  if (!badge) return;
+  const active = ["filterPhase", "filterType", "filterDuration", "filterCharacter", "filterMinRating"]
+    .filter(id => $("#" + id)?.value).length
+    + ["filterUnwatched", "filterPostCredit", "filterFavorites"].filter(id => $("#" + id)?.checked).length
+    + ($("#filterSearch")?.value.trim() ? 1 : 0);
+  badge.hidden = active === 0;
+  badge.textContent = String(active);
+  const btn = $("#timelineFilterToggle");
+  if (btn) btn.setAttribute("aria-label", active ? `Filtri timeline, ${active} attivi` : "Filtri timeline");
+}
+function initCompactChrome() {
+  const settingsBtn = $("#settingsBtn"), settingsPanel = $("#settingsPanel");
+  const setSettings = open => {
+    settingsPanel?.classList.toggle("open", open);
+    settingsBtn?.setAttribute("aria-expanded", String(open));
+    document.body.classList.toggle("settings-open", open);
+    if (open) document.body.classList.remove("header-hidden");
+  };
+  settingsBtn?.addEventListener("click", e => {
+    e.stopPropagation();
+    setSettings(!settingsPanel.classList.contains("open"));
+  });
+  settingsPanel?.addEventListener("click", e => e.stopPropagation());
+  document.addEventListener("click", () => setSettings(false));
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && settingsPanel?.classList.contains("open")) {
+      setSettings(false); settingsBtn?.focus();
+    }
+  });
+  const togglePanel = btn => {
+    const panel = document.getElementById(btn.getAttribute("aria-controls"));
+    if (!panel) return;
+    const open = !panel.classList.contains("open");
+    panel.classList.toggle("open", open);
+    btn.setAttribute("aria-expanded", String(open));
+  };
+  $$("[data-panel-toggle], #timelineFilterToggle").forEach(btn =>
+    btn.addEventListener("click", () => togglePanel(btn)));
+  /* Header sottile che si nasconde scorrendo in giù e torna scorrendo in su:
+     le schede restano libere, i comandi sono a un gesto di distanza. */
+  let lastY = window.scrollY, ticking = false;
+  window.addEventListener("scroll", () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      const y = window.scrollY;
+      const modalOpen = !$("#modal")?.hidden || !$("#searchOverlay")?.hidden;
+      if (y < 140 || modalOpen || settingsPanel?.classList.contains("open")) {
+        document.body.classList.remove("header-hidden");
+      } else if (y > lastY + 6) {
+        document.body.classList.add("header-hidden");
+      } else if (y < lastY - 6) {
+        document.body.classList.remove("header-hidden");
+      }
+      lastY = y;
+      ticking = false;
+    });
+  }, { passive: true });
+}
+
 /* ---------- Init ---------- */
 function init() {
   applyTextSize();
@@ -604,6 +672,7 @@ function init() {
     textSize = e.target.value; applyTextSize();
     try { localStorage.setItem("um-text-size", textSize); } catch {}
   }); }
+  initCompactChrome();
   $("#searchBtn").addEventListener("click", openSearch);
   $("#searchClose").addEventListener("click", () => $("#searchOverlay").hidden = true);
   $("#searchOverlay").addEventListener("click", e => { if (e.target.id === "searchOverlay") e.target.hidden = true; });
@@ -802,7 +871,7 @@ function recapHtml(t) {
   if (!finalPoints.length) return "";
   return `<div class="recap-box"><h3>⏱ Prima di guardarlo: ricorda</h3>
     <ul>${finalPoints.map(p => `<li>${esc(p)}</li>`).join("")}</ul>
-    ${spoilerOn ? "" : `<p class="muted small">Recap senza spoiler pesanti. Imposta Spoiler su “Completi” in alto per i dettagli dei collegamenti.</p>`}
+    ${spoilerOn ? "" : `<p class="muted small">Recap senza spoiler pesanti. Imposta Spoiler su “Completi” da ⚙ Impostazioni per i dettagli dei collegamenti.</p>`}
   </div>`;
 }
 

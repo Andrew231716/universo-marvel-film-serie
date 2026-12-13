@@ -92,6 +92,10 @@ Solo per verificare elenco, fasi e date di uscita; nessun testo è stato copiato
 - Altri universi divisi per gruppo (Defenders, Marvel Television, X-Men e mutanti, Spider-Man e Sony, altri film, animazione) con ordine consigliato interno, episodi segnabili dove il conteggio è noto e dove guardare in Italia con disclaimer.
 - Audit dati: corretti personaggi principali fuorvianti in alcune voci altri universi, test di validazione rafforzati (duplicati, anni, post-credit, gruppi/ordini/dove guardare, asset ritratti/copertine).
 
+## v7.2 — Menu compatto, schede libere (13 dicembre 2026)
+
+Fix dallo screenshot iPhone di Andrea (Timeline): header sticky a due righe + pannello filtri sticky intero occupavano ~60% dello schermo e la prima scheda restava coperta. Ora su mobile header in una sola riga bassa (~60px) che si nasconde scorrendo in giù e riappare scorrendo in su; Spoiler/Testo/TV nel pannello ⚙ Impostazioni; Timeline con barra compatta Ordine + pulsante Filtri (conteggio attivi) e filtri secondari richiudibili chiusi di default; stesso principio per Personaggi/Collegamenti/Percorsi/La mia lista; intestazioni sezione compatte, copertine timeline più basse, bottom nav più bassa. Desktop invariato. QA Chromium 390/430 con screenshot e misure sticky/overflow.
+
 ## v7.1 — Layout telefono corretto (13 dicembre 2026)
 
 Fix dallo screenshot iPhone di Andrea: la topbar flex senza wrap (~655px) allargava il layout viewport oltre il telefono, Safari zoomava fuori e hero/contenuti occupavano solo il 60% a sinistra con header tagliato. Ora su mobile header su due righe (logo+ricerca+TV / Spoiler+Testo), hero e contenuti a tutta larghezza, statistiche 2×2 complete, griglie `minmax(0,1fr)`, audit overflow su tutte le viste a 390/430px con Chromium headless (scrollWidth = clientWidth), testo Grande e modalità TV verificati.

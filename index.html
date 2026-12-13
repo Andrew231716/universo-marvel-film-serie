@@ -52,6 +52,8 @@
   </nav>
   <div class="top-actions">
     <button id="searchBtn" class="icon-btn" aria-label="Cerca titoli e personaggi">⌕ <span>Cerca</span></button>
+    <button id="settingsBtn" class="icon-btn settings-btn" aria-label="Impostazioni: spoiler, dimensione testo e modalità TV" aria-expanded="false" aria-controls="settingsPanel">⚙ <span>Impostazioni</span></button>
+    <div id="settingsPanel" class="settings-panel" role="group" aria-label="Impostazioni di lettura">
     <button id="tvToggle" class="icon-btn" aria-pressed="false" title="Testi grandi e navigazione semplice, da divano">📺 <span>TV</span></button>
     <label class="top-select">Spoiler
       <select id="spoilerLevel" aria-label="Livello spoiler">
@@ -67,6 +69,7 @@
         <option value="grande">Grande</option>
       </select>
     </label>
+    </div>
   </div>
 </header>
 
@@ -141,11 +144,13 @@
   <!-- TIMELINE -->
   <section id="view-timeline" class="view" hidden>
     <div class="section-head big art-timeline"><h2>Timeline</h2><p>Due ordini, stessa storia. <strong>Uscita</strong> = come li ha visti il pubblico. <strong>Cronologico</strong> = come accadono gli eventi. Alcune serie e i titoli del multiverso hanno una collocazione approssimativa: è segnalata.</p></div>
-    <div class="toolbar" role="group" aria-label="Filtri timeline">
+    <div class="toolbar timeline-toolbar" role="group" aria-label="Filtri timeline">
       <div class="segmented" role="tablist" aria-label="Ordine di visione">
         <button id="orderRelease" class="seg active" role="tab" aria-selected="true">Ordine di uscita</button>
         <button id="orderChrono" class="seg" role="tab" aria-selected="false">Ordine cronologico</button>
       </div>
+      <button id="timelineFilterToggle" class="btn btn-ghost btn-small toolbar-toggle" type="button" aria-expanded="false" aria-controls="timelineFilters">Filtri <span id="timelineFilterCount" class="filter-count" hidden>0</span></button>
+      <div id="timelineFilters" class="toolbar-panel">
       <select id="filterPhase" aria-label="Filtra per fase"><option value="">Tutte le fasi</option></select>
       <select id="filterType" aria-label="Filtra per tipo"><option value="">Film e serie</option><option>Film</option><option>Serie</option><option>Speciale</option><option>Animazione</option></select>
       <input id="filterSearch" type="search" placeholder="Cerca un titolo…" aria-label="Cerca nella timeline">
@@ -161,6 +166,7 @@
       <label class="check-inline"><input type="checkbox" id="filterFavorites"> Solo preferiti</label>
       <select id="filterMinRating" aria-label="Voto personale minimo"><option value="">Qualsiasi voto mio</option><option value="3">Mio voto: 3+ stelle</option><option value="4">Mio voto: 4+ stelle</option><option value="5">Mio voto: 5 stelle</option></select>
       <button id="filterReset" class="btn btn-ghost btn-small" type="button">Azzera filtri</button>
+      </div>
     </div>
     <p id="timelineCount" class="muted" aria-live="polite"></p>
     <div id="timelineList" class="timeline"></div>
@@ -173,8 +179,11 @@
       <div class="segmented" id="roleFilter" role="group" aria-label="Filtra per ruolo">
         <button class="seg active" data-role="">Tutti</button><button class="seg" data-role="Eroe">Eroi</button><button class="seg" data-role="Villain">Villain</button><button class="seg" data-role="Alleato">Alleati</button><button class="seg" data-role="Anti-eroe">Anti-eroi</button>
       </div>
+      <button class="btn btn-ghost btn-small toolbar-toggle" type="button" aria-expanded="false" aria-controls="charFilters" data-panel-toggle>Filtri</button>
+      <div id="charFilters" class="toolbar-panel">
       <select id="groupFilter" aria-label="Filtra per gruppo"><option value="">Tutti i gruppi</option></select>
       <input id="charSearch" type="search" placeholder="Cerca un personaggio…" aria-label="Cerca un personaggio">
+      </div>
     </div>
     <p id="charCount" class="muted" aria-live="polite"></p>
     <div id="charGrid" class="char-grid"></div>
@@ -184,8 +193,11 @@
   <section id="view-collegamenti" class="view" hidden>
     <div class="section-head big art-legami"><h2>Collegamenti</h2><p>Come un film prepara l'altro: gemme, personaggi ponte, eventi e scene post-credit. Tocca un titolo sulla mappa (o nell'elenco) per vedere le sue connessioni spiegate.</p></div>
     <div class="toolbar">
+      <button class="btn btn-ghost btn-small toolbar-toggle" type="button" aria-expanded="false" aria-controls="linkFilters" data-panel-toggle>Filtri collegamenti</button>
+      <div id="linkFilters" class="toolbar-panel">
       <select id="linkTypeFilter" aria-label="Filtra per tipo di collegamento"><option value="">Tutti i tipi</option></select>
       <input id="linkSearch" type="search" placeholder="Cerca un collegamento…" aria-label="Cerca un collegamento">
+      </div>
     </div>
     <div class="graph-wrap">
       <div class="graph-box">
@@ -264,7 +276,10 @@
         <button class="seg" data-path="essenziale" role="tab">Essenziale</button>
         <button class="seg" data-path="personaggio" role="tab">Per personaggio</button>
       </div>
+      <button class="btn btn-ghost btn-small toolbar-toggle" type="button" aria-expanded="false" aria-controls="pathOptions" data-panel-toggle>Opzioni</button>
+      <div id="pathOptions" class="toolbar-panel">
       <select id="pathCharacter" aria-label="Scegli personaggio" hidden></select>
+      </div>
     </div>
     <p id="pathIntro" class="lead-sm"></p>
     <ol id="pathList" class="path-list"></ol>
@@ -305,6 +320,8 @@
       <div id="tonightResult" aria-live="polite"></div>
     </div>
     <div class="toolbar" role="group" aria-label="Filtri della mia lista">
+      <button class="btn btn-ghost btn-small toolbar-toggle" type="button" aria-expanded="false" aria-controls="myListFilters" data-panel-toggle>Filtri e ordine</button>
+      <div id="myListFilters" class="toolbar-panel">
       <select id="myListFilter" aria-label="Mostra nella mia lista">
         <option value="tutti">Tutto ciò che ho salvato</option>
         <option value="preferiti">Titoli preferiti</option>
@@ -320,6 +337,7 @@
         <option value="visione">Ordine: data di visione</option>
       </select>
       <button id="progressCardBtn" class="btn btn-ghost btn-small">📸 Carta del mio progresso</button>
+      </div>
     </div>
     <p id="progressCardMsg" class="muted small" aria-live="polite"></p>
     <p id="myListCount" class="muted" aria-live="polite"></p>
@@ -405,6 +423,7 @@
     </div>
     <div class="section-head"><h2>Novità</h2><p>Cosa è cambiato, versione per versione.</p></div>
     <div class="changelog">
+      <article class="guide-card"><h3>v7.2 · Menu compatto, schede libere</h3><p>Su telefono l'header è una sola riga bassa e si nasconde scorrendo in giù; Spoiler, Testo e TV sono nel pulsante ⚙ Impostazioni. Nella Timeline resta visibile solo la barra Ordine + Filtri: gli altri filtri si aprono quando servono, così le schede si vedono bene.</p></article>
       <article class="guide-card"><h3>v7.1 · Layout telefono corretto</h3><p>Header su due righe comode, hero e contenuti a tutta larghezza su iPhone, statistiche complete e nessuna parte tagliata o vuoto a destra. Controllato a 390 e 430 pixel su tutte le sezioni.</p></article>
       <article class="guide-card"><h3>v7.0 · Qualità definitiva</h3><p>Guida installazione iPhone e questa pagina Novità, caricamento più veloce e stabile, accessibilità migliorata (focus, aree di tocco, contrasto), anteprime social con logo, scorciatoie app e pagina 404 a tema.</p></article>
       <article class="guide-card"><h3>v6.2 · Contenuti e arte</h3><p>Copertine dipinte dedicate per 14 voci degli altri universi, 6 nuovi personaggi (Jessica Jones, Luke Cage, Danny Rand, Phil Coulson, Peggy Carter, Miles Morales), gruppi con ordine consigliato e audit dei dati.</p></article>
@@ -417,7 +436,7 @@
     <div class="section-head"><h2>Domande frequenti</h2></div>
     <div class="cards-3">
       <article class="guide-card"><h3>Da dove inizio?</h3><p>Se è la prima volta, segui l'<strong>ordine di uscita</strong> nei Percorsi: è quello pensato dagli autori.</p></article>
-      <article class="guide-card"><h3>Come evito gli spoiler?</h3><p>In alto imposta <strong>Spoiler: Nessuno</strong>. Sinossi, collegamenti e post-credit restano nascosti finché non li sblocchi tu.</p></article>
+      <article class="guide-card"><h3>Come evito gli spoiler?</h3><p>Tocca <strong>⚙ Impostazioni</strong> in alto e imposta <strong>Spoiler: Nessuno</strong>. Sinossi, collegamenti e post-credit restano nascosti finché non li sblocchi tu.</p></article>
       <article class="guide-card"><h3>Le illustrazioni sono ufficiali?</h3><p>No: sono <strong>originali</strong>, create per questa guida fan. Nessun poster, logo o fotogramma ufficiale.</p></article>
     </div>
   </section>
@@ -434,7 +453,7 @@
   <div class="footer-logo"><img data-raster="assets/logo.webp.b64" alt="" loading="lazy" width="512" height="512"><div class="hero-wordmark"><span>UNIVERSO <strong>MARVEL</strong></span><small>FILM &amp; SERIE</small></div></div>
   <p><strong>Universo Marvel — Film &amp; Serie</strong> è un progetto fan non ufficiale, gratuito e senza pubblicità. Non è affiliato a Marvel, Disney o Sony. Tutti i nomi di personaggi e titoli appartengono ai rispettivi proprietari. Testi e illustrazioni dipinte di questa guida sono originali, creati per Andrea; nessun poster, logo, fotogramma o artwork ufficiale è utilizzato.</p>
   <p><button class="linklike" data-nav="aiuto">Aiuto, installazione iPhone e novità →</button></p>
-  <p class="muted">Copertura: film MCU e serie Disney+ usciti fino a dicembre 2026, più i principali titoli Marvel di altri universi. I titoli futuri sono segnati “in arrivo” solo se annunciati con data. <span id="buildMarker">v7.1 · layout iPhone corretto: header due righe, hero a tutta larghezza, niente tagli</span></p>
+  <p class="muted">Copertura: film MCU e serie Disney+ usciti fino a dicembre 2026, più i principali titoli Marvel di altri universi. I titoli futuri sono segnati “in arrivo” solo se annunciati con data. <span id="buildMarker">v7.2 · menu compatto: header sottile, filtri richiudibili, schede libere</span></p>
 </footer>
 
 <nav class="bottomnav" aria-label="Navigazione rapida">
