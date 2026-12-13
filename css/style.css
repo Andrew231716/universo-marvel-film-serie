@@ -757,3 +757,15 @@ body.tv-mode :focus-visible{outline-width:5px}
 .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
 .tool-mylist{background:linear-gradient(150deg,#123a6e,#3d1160)}
 @media(max-width:640px){.personal-btn{flex:1}.star-btn{min-width:44px}}
+
+/* v7.0 qualità definitiva */
+.changelog{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.tcover,.guide-art,.path-cover,.mini-thumb,.search-thumb{aspect-ratio:2/1}
+.char-portrait{aspect-ratio:1/.82}
+img[data-raster]{background:#14142a}
+button,a,select,input,textarea{min-height:44px}
+.linklike{min-height:auto;padding:6px 2px}
+:focus-visible{outline:3px solid var(--gold2,#ffd34d);outline-offset:3px}
+.mainnav button[aria-current="page"],.bottomnav button[aria-current="page"]{font-weight:900}
+@media (prefers-reduced-motion:reduce){.splash{display:none!important}}
+@media (max-width:640px){.changelog{grid-template-columns:1fr}.toolbar select,.toolbar input{flex:1 1 42%}}

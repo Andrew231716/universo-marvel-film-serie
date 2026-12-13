@@ -91,3 +91,11 @@ Solo per verificare elenco, fasi e date di uscita; nessun testo è stato copiato
 - 6 nuovi personaggi con ritratti dipinti originali: Jessica Jones, Luke Cage, Danny Rand, Phil Coulson, Peggy Carter, Miles Morales (totale 77).
 - Altri universi divisi per gruppo (Defenders, Marvel Television, X-Men e mutanti, Spider-Man e Sony, altri film, animazione) con ordine consigliato interno, episodi segnabili dove il conteggio è noto e dove guardare in Italia con disclaimer.
 - Audit dati: corretti personaggi principali fuorvianti in alcune voci altri universi, test di validazione rafforzati (duplicati, anni, post-credit, gruppi/ordini/dove guardare, asset ritratti/copertine).
+
+## v7.0 — Qualità definitiva (13 dicembre 2026)
+
+- Sezione «Aiuto & Novità»: installazione iPhone passo passo (Safari → Condividi → Aggiungi a schermata Home), offline/aggiornamenti con controllo manuale, backup, changelog versioni e FAQ in italiano semplice.
+- Performance: preload di logo e hero, proporzioni fisse per copertine/ritratti (meno salti di layout), lazy loading coerente, banner aggiornamento più chiaro.
+- Accessibilità: `aria-current` sulla navigazione, ritorno del focus alla chiusura delle schede, focus visibile dorato, aree di tocco minime 44px, contrasto e reduced-motion verificati, testo grande già presente.
+- SEO/social: canonical, OpenGraph/Twitter con logo originale, scorciatoie manifest (Timeline, La mia lista, Quiz via `?view=`), pagina 404 a tema.
+- QA finale: test dati rafforzati, controllo sintassi, harness DOM (init, lista personale, scelta stasera, ricerca raggruppata, backup v1/v3), CSP `blob:` invariata, server locale e verifica live.

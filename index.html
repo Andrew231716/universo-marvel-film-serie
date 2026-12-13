@@ -6,6 +6,19 @@
 <title>Universo Marvel — Film &amp; Serie | Guida semplice alla timeline MCU</title>
 <meta name="description" content="Guida fan non ufficiale, in italiano semplice, ai film e alle serie Marvel: ordine di uscita e cronologico, personaggi, fasi, collegamenti e percorsi di visione. Solo film e serie TV, niente fumetti.">
 <meta name="theme-color" content="#070a18">
+<link rel="canonical" href="https://universo-marvel-film-serie.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Universo Marvel — Film &amp; Serie">
+<meta property="og:title" content="Universo Marvel — Film &amp; Serie">
+<meta property="og:description" content="Timeline MCU in italiano semplice: ordine di uscita e cronologico, 77 personaggi illustrati, collegamenti, la mia lista, maratona e quiz. Solo film e serie TV.">
+<meta property="og:url" content="https://universo-marvel-film-serie.vercel.app/">
+<meta property="og:image" content="https://universo-marvel-film-serie.vercel.app/icon.svg">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Universo Marvel — Film &amp; Serie">
+<meta name="twitter:description" content="Guida fan non ufficiale in italiano semplice a film e serie Marvel.">
+<meta name="twitter:image" content="https://universo-marvel-film-serie.vercel.app/icon.svg">
+<link rel="preload" href="assets/logo.webp.b64" as="fetch" crossorigin>
+<link rel="preload" href="assets/hero.webp.b64" as="fetch" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.svg">
@@ -35,6 +48,7 @@
     <button data-nav="confronto">Confronto</button>
     <button data-nav="altri">Altri universi</button>
     <button data-nav="uscite">Prossime uscite</button>
+    <button data-nav="aiuto">Aiuto &amp; Novità</button>
   </nav>
   <div class="top-actions">
     <button id="searchBtn" class="icon-btn" aria-label="Cerca titoli e personaggi">⌕ <span>Cerca</span></button>
@@ -373,6 +387,40 @@
     <div id="upcomingList"></div>
   </section>
 
+  <!-- AIUTO & NOVITÀ -->
+  <section id="view-aiuto" class="view" hidden>
+    <div class="section-head big art-percorsi"><h2>Aiuto &amp; Novità</h2><p>Come installare l'app su iPhone, come funziona offline e cosa è cambiato nelle ultime versioni. In parole semplici.</p></div>
+    <div class="cards-3">
+      <article class="guide-card accent-red"><h3>📱 Aggiungi a Home (iPhone)</h3>
+        <p>1. Apri questa pagina in <strong>Safari</strong>.<br>2. Tocca <strong>Condividi</strong> (il quadrato con la freccia in su).<br>3. Scorri e tocca <strong>Aggiungi a schermata Home</strong>.<br>4. Tocca <strong>Aggiungi</strong>: troverai l'icona con il portale cosmico, come una vera app.</p>
+        <p class="muted small">Se l'icona resta quella vecchia dopo un aggiornamento, rimuovi l'app dalla Home e aggiungila di nuovo: il progresso non si perde.</p></article>
+      <article class="guide-card accent-blue"><h3>✈️ Offline e aggiornamenti</h3>
+        <p>Dopo la prima apertura, la guida funziona anche <strong>senza internet</strong>: timeline, personaggi, la tua lista e i quiz restano disponibili. Le illustrazioni già viste restano in memoria.</p>
+        <p>Quando esce una nuova versione, in basso compare <strong>«È disponibile una nuova versione»</strong>: tocca <strong>Aggiorna ora</strong>. Il progresso, i preferiti e le note non si perdono mai con gli aggiornamenti.</p>
+        <button id="checkUpdateBtn" class="btn btn-ghost btn-small">Controlla aggiornamenti</button>
+        <p id="checkUpdateMsg" class="muted small" aria-live="polite"></p></article>
+      <article class="guide-card accent-gold"><h3>💾 Il tuo progresso è al sicuro</h3>
+        <p>Tutto (visti, episodi, preferiti, voti, note) è salvato <strong>solo su questo dispositivo</strong>, senza account. Per cambiarlo o tenerlo al sicuro, usa <strong>Esporta backup</strong> nella sezione Percorsi: scarichi un file da reimportare quando vuoi.</p>
+        <button class="btn btn-ghost btn-small" data-nav="percorsi">Vai a Percorsi e backup</button></article>
+    </div>
+    <div class="section-head"><h2>Novità</h2><p>Cosa è cambiato, versione per versione.</p></div>
+    <div class="changelog">
+      <article class="guide-card"><h3>v7.0 · Qualità definitiva</h3><p>Guida installazione iPhone e questa pagina Novità, caricamento più veloce e stabile, accessibilità migliorata (focus, aree di tocco, contrasto), anteprime social con logo, scorciatoie app e pagina 404 a tema.</p></article>
+      <article class="guide-card"><h3>v6.2 · Contenuti e arte</h3><p>Copertine dipinte dedicate per 14 voci degli altri universi, 6 nuovi personaggi (Jessica Jones, Luke Cage, Danny Rand, Phil Coulson, Peggy Carter, Miles Morales), gruppi con ordine consigliato e audit dei dati.</p></article>
+      <article class="guide-card"><h3>v6.1 · La mia lista</h3><p>Preferiti, lista da vedere, voti 1–5, note personali, date di visione e rivisioni, «Scegli per me stasera», ricerca raggruppata, carta del progresso e backup v3 con reset selettivo.</p></article>
+      <article class="guide-card"><h3>v6.0 · Dove guardare e prossime uscite</h3><p>Dove guardare in Italia in ogni scheda, prossime uscite con promemoria calendario, altri universi ampliati a 26 voci e percorso personalizzato.</p></article>
+      <article class="guide-card"><h3>v5.2 · Spettacolare</h3><p>Quiz «Che eroe sei?» con carta condivisibile, traguardi, eroe e titolo del giorno, confronto ordini, modalità TV e transizioni a portale.</p></article>
+      <article class="guide-card"><h3>v5.1 · Consigliato</h3><p>Spoiler a 3 livelli, filtri timeline avanzati, episodi segnabili, statistiche personali e testo regolabile.</p></article>
+      <article class="guide-card"><h3>v5.0 · Nuovo logo e design</h3><p>Emblema cosmico originale, palette vetro/oro, home cinematografica e illustrazioni dipinte definite per tutti i personaggi.</p></article>
+    </div>
+    <div class="section-head"><h2>Domande frequenti</h2></div>
+    <div class="cards-3">
+      <article class="guide-card"><h3>Da dove inizio?</h3><p>Se è la prima volta, segui l'<strong>ordine di uscita</strong> nei Percorsi: è quello pensato dagli autori.</p></article>
+      <article class="guide-card"><h3>Come evito gli spoiler?</h3><p>In alto imposta <strong>Spoiler: Nessuno</strong>. Sinossi, collegamenti e post-credit restano nascosti finché non li sblocchi tu.</p></article>
+      <article class="guide-card"><h3>Le illustrazioni sono ufficiali?</h3><p>No: sono <strong>originali</strong>, create per questa guida fan. Nessun poster, logo o fotogramma ufficiale.</p></article>
+    </div>
+  </section>
+
   <!-- ALTRI UNIVERSI -->
   <section id="view-altri" class="view" hidden>
     <div class="section-head big art-altri"><h2>Altri universi / da sapere</h2><p>Film e serie Marvel fuori dalla timeline principale MCU (o collegati solo in parte). Li teniamo separati per non confonderti: puoi guardarli quando vuoi, non servono per seguire la storia principale — salvo qualche personaggio che poi “entra” nell'MCU.</p></div>
@@ -384,7 +432,8 @@
 <footer>
   <div class="footer-logo"><img data-raster="assets/logo.webp.b64" alt="" loading="lazy" width="512" height="512"><div class="hero-wordmark"><span>UNIVERSO <strong>MARVEL</strong></span><small>FILM &amp; SERIE</small></div></div>
   <p><strong>Universo Marvel — Film &amp; Serie</strong> è un progetto fan non ufficiale, gratuito e senza pubblicità. Non è affiliato a Marvel, Disney o Sony. Tutti i nomi di personaggi e titoli appartengono ai rispettivi proprietari. Testi e illustrazioni dipinte di questa guida sono originali, creati per Andrea; nessun poster, logo, fotogramma o artwork ufficiale è utilizzato.</p>
-  <p class="muted">Copertura: film MCU e serie Disney+ usciti fino a dicembre 2026, più i principali titoli Marvel di altri universi. I titoli futuri sono segnati “in arrivo” solo se annunciati con data. <span id="buildMarker">v6.2 · copertine dedicate altri universi, 6 nuovi personaggi, ordini consigliati per gruppo e audit dati</span></p>
+  <p><button class="linklike" data-nav="aiuto">Aiuto, installazione iPhone e novità →</button></p>
+  <p class="muted">Copertura: film MCU e serie Disney+ usciti fino a dicembre 2026, più i principali titoli Marvel di altri universi. I titoli futuri sono segnati “in arrivo” solo se annunciati con data. <span id="buildMarker">v7.0 · guida iPhone e novità, performance, accessibilità, anteprime social e scorciatoie app</span></p>
 </footer>
 
 <nav class="bottomnav" aria-label="Navigazione rapida">
@@ -396,7 +445,7 @@
 </nav>
 
 <div id="updateBanner" class="update-banner" hidden>
-  <span>È disponibile una nuova versione della guida.</span>
+  <span>✨ È disponibile una nuova versione della guida. Il tuo progresso resta al sicuro.</span>
   <button id="updateReload" class="btn btn-red btn-small">Aggiorna ora</button>
   <button id="updateDismiss" class="icon-btn" aria-label="Chiudi avviso aggiornamento">✕</button>
 </div>

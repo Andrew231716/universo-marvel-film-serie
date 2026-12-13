@@ -75,7 +75,7 @@ function show(view) {
   }
   document.body.dataset.view = view;
   $$(".view").forEach(v => v.hidden = v.id !== "view-" + view);
-  $$("[data-nav]").forEach(b => b.classList.toggle("active", b.dataset.nav === view));
+  $$("[data-nav]").forEach(b => { const on = b.dataset.nav === view; b.classList.toggle("active", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   window.scrollTo({ top: 0, behavior: "smooth" });
   $("#main").focus({ preventScroll: true });
 }
@@ -429,12 +429,18 @@ function watchWhere(t) {
 }
 
 /* ---------- Dettagli (modal) ---------- */
+let lastFocus = null;
 function openModal(html) {
+  if ($("#modal").hidden) lastFocus = document.activeElement;
   $("#modalContent").innerHTML = html;
   $("#modal").hidden = false;
   $("#modalClose").focus();
 }
-function closeModal() { $("#modal").hidden = true; currentModalTitle = null; currentModalChar = null; }
+function closeModal() {
+  const wasOpen = !$("#modal").hidden;
+  $("#modal").hidden = true; currentModalTitle = null; currentModalChar = null;
+  if (wasOpen && lastFocus?.focus) lastFocus.focus({ preventScroll: true });
+}
 $("#modalClose").addEventListener("click", closeModal);
 $("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
 
@@ -651,7 +657,8 @@ function init() {
   renderGraph(); renderLinkList(); renderPhases();
   syncPathTabs(); renderPath(); renderAltri(); updateProgress();
   initFeatures();
-  show("home");
+  const wanted = new URLSearchParams(location.search).get("view");
+  show(["home","timeline","personaggi","collegamenti","fasi","percorsi","mia-lista","planner","quiz","traguardi","confronto","altri","uscite","aiuto"].includes(wanted) ? wanted : "home");
 }
 document.addEventListener("DOMContentLoaded", init);
 
@@ -1447,6 +1454,17 @@ function initOffline() {
     });
   }).catch(() => { /* offline non disponibile: l'app funziona comunque online */ });
   $("#updateReload")?.addEventListener("click", () => location.reload());
+  $("#checkUpdateBtn")?.addEventListener("click", async () => {
+    const m = $("#checkUpdateMsg");
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (!reg) { if (m) m.textContent = "Offline non attivo su questo browser: ricarica la pagina per avere l'ultima versione."; return; }
+      await reg.update();
+      if (m) m.textContent = reg.waiting || reg.installing
+        ? "Nuova versione trovata: tocca «Aggiorna ora» nell'avviso in basso."
+        : "Sei già all'ultima versione (v7.0).";
+    } catch { if (m) m.textContent = "Non riesco a controllare ora: riprova con la connessione attiva."; }
+  });
   $("#updateDismiss")?.addEventListener("click", () => { $("#updateBanner").hidden = true; });
 }
 
