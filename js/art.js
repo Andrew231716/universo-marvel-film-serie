@@ -1,5 +1,5 @@
 "use strict";
-/* Illustrazioni RASTER originali generate per questa guida fan (v4.4).
+/* Illustrazioni RASTER originali generate per questa guida fan (v5.0).
    Nessun poster/fotogramma/logo ufficiale, nessun volto di attore.
    Ritratti dipinti in assets/portraits/<id>.webp;
    copertine e sfondi in assets/scenes/<tema>.webp. */
@@ -12,7 +12,7 @@
     "okoye","pepper-potts","happy-hogan","wong","valkyrie","maya-lopez",
     "john-walker","sylvie","mobius","cassie-lang","adam-warlock","sentry-bob",
     "simon-williams",
-    /* v4.4: eroi originali generici dipinti ad alta definizione, ispirati ai ruoli (non artwork ufficiale) */
+    /* v5.0: eroi originali generici dipinti ad alta definizione, ispirati ai ruoli (non artwork ufficiale) */
     "tony-stark","steve-rogers","thor","bruce-banner","natasha-romanoff","clint-barton",
     "nick-fury","loki","peter-parker","stephen-strange","wanda-maximoff","vision",
     "sam-wilson","bucky-barnes","t-challa","shuri","carol-danvers","scott-lang",
@@ -101,7 +101,7 @@
     });
   }
   function loadSceneBackgrounds() {
-    ["portale","gemme","multiverso","asgard","wakanda","galassia","battaglia","magia"].forEach(theme => {
+    ["portale","gemme","multiverso","asgard","wakanda","galassia","battaglia","magia","cosmico"].forEach(theme => {
       rasterUrl(`assets/scenes/${theme}.webp.b64`).then(url => {
         if (url) document.documentElement.style.setProperty(`--bg-${theme}`, `url("${url}")`);
       });
@@ -110,6 +110,7 @@
   if (typeof document !== "undefined") {
     const start = () => {
       scanRaster(document); loadSceneBackgrounds();
+      rasterUrl("assets/logo.webp.b64").then(url => { if (!url) return; const l = document.createElement("link"); l.rel = "icon"; l.type = "image/webp"; l.href = url; document.head.appendChild(l); });
       new MutationObserver(muts => muts.forEach(m => m.addedNodes.forEach(n => {
         if (n.nodeType === 1) { if (n.matches?.("img[data-raster]")) scanRaster(n.parentNode || document); else scanRaster(n); }
       }))).observe(document.body, { childList: true, subtree: true });

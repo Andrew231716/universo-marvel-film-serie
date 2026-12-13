@@ -6,6 +6,7 @@ Guida fan **non ufficiale**, in italiano semplice e mobile-first, ai **film e al
 
 ## Cosa contiene
 
+- **Logo e design v5.0**: emblema originale dipinto (portale cosmico dorato/cremisi con scudo astratto, stella e gemme orbitanti; niente logo ufficiale) in header, hero, splash, footer, favicon e icone PWA 192/512; restyling cinematografico completo (superfici vetro, palette nero-blu/cremisi/oro/ciano, sfondo cosmico dipinto, card e navigazione rinnovate) preservando tutte le funzionalità.
 - **Home immersiva** con grande illustrazione raster dipinta (eroi davanti a un portale cosmico sopra la città), percorso guidato «Da dove inizio?», statistiche e glossario in parole semplici.
 - **Timeline** MCU con doppio ordine (uscita / cronologico), filtri per fase e tipo, ricerca, «solo da vedere». Le collocazioni approssimative (serie, multiverso) sono segnalate.
 - **Personaggi**: griglia ricercabile e filtrabile (eroi, villain, alleati, anti-eroi) con **ritratti raster dipinti** per tutti i 71 personaggi (35 ritratti dedicati e 36 eroi originali generici ispirati ai ruoli dei protagonisti; in v4.3, 27 protagonisti ridisegnati in fogli 3×3 più grandi e dettagliati; in v4.4 anche gli altri 9 ridisegnati in fogli 3×1 con ritratti grandi, e tutti gli asset migliorati con upscale e nitidezza), schede con poteri, relazioni, prima apparizione e titoli chiave.
