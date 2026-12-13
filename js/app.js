@@ -30,57 +30,6 @@ const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const norm = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
-/* Emblemi SVG originali e generici (nessuna immagine ufficiale) */
-const SYMBOLS = {
-  reattore: '<circle cx="50" cy="50" r="30" fill="none" stroke="#dff4ff" stroke-width="7"/><path d="M50 32l16 28H34z" fill="#dff4ff"/>',
-  scudo: '<circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-width="7"/><circle cx="50" cy="50" r="23" fill="none" stroke="#fff" stroke-width="6"/><path d="M50 36l4.5 9.5L65 47l-7.5 7 2 10.5L50 59l-9.5 5.5 2-10.5L35 47l10.5-1.5z" fill="#fff"/>',
-  martello: '<rect x="20" y="16" width="60" height="28" rx="5" fill="#e8eef7"/><rect x="44" y="44" width="12" height="42" rx="5" fill="#caa06a"/>',
-  ragnatela: '<g stroke="#fff" stroke-width="3.5" fill="none"><circle cx="50" cy="50" r="12"/><circle cx="50" cy="50" r="24"/><circle cx="50" cy="50" r="36"/><path d="M50 8v84M8 50h84M20 20l60 60M80 20L20 80"/></g>',
-  stella: '<path d="M50 8l10 24 26 3-19 17 6 26-23-14-23 14 6-26L14 35l26-3z" fill="#fff"/>',
-  corona: '<path d="M14 72l6-38 18 16 12-26 12 26 18-16 6 38z" fill="#fff"/><rect x="14" y="76" width="72" height="8" rx="3" fill="#fff"/>',
-  anelli: '<g fill="none" stroke="#fff" stroke-width="6"><circle cx="35" cy="35" r="15"/><circle cx="65" cy="35" r="15"/><circle cx="35" cy="65" r="15"/><circle cx="65" cy="65" r="15"/></g><circle cx="50" cy="50" r="9" fill="#fff"/>',
-  occhio: '<path d="M8 50Q50 12 92 50Q50 88 8 50z" fill="none" stroke="#fff" stroke-width="6"/><circle cx="50" cy="50" r="15" fill="#fff"/>',
-  fulmine: '<path d="M56 6L24 56h20l-8 38 34-52H49z" fill="#fff"/>',
-  artigli: '<g stroke="#fff" stroke-width="7" stroke-linecap="round"><path d="M28 14l8 62M50 10v68M72 14l-8 62"/></g>',
-  luna: '<path d="M68 12a40 40 0 1 0 20 62A32 32 0 0 1 68 12z" fill="#fff"/>',
-  sole: '<circle cx="50" cy="50" r="20" fill="#fff"/><g stroke="#fff" stroke-width="6" stroke-linecap="round"><path d="M50 8v12M50 80v12M8 50h12M80 50h12M20 20l9 9M71 71l9 9M80 20l-9 9M29 71l-9 9"/></g>',
-  freccia: '<path d="M14 86L78 22M52 18h30v30" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>',
-  ali: '<path d="M50 34C34 14 14 12 6 16c8 4 10 10 8 16 8-2 14 2 16 8 6-6 13-7 20-6zm0 0c16-20 36-22 44-18-8 4-10 10-8 16-8-2-14 2-16 8-6-6-13-7-20-6z" fill="#fff"/><circle cx="50" cy="58" r="13" fill="#fff"/>',
-  ramo: '<path d="M50 92V44M50 58C50 40 36 36 24 38c2 14 12 20 26 20zm0-16c0-18 14-22 26-20-2 14-12 20-26 20z" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>',
-  maschera: '<path d="M18 22h64v26c0 22-14 36-32 42C32 84 18 70 18 48z" fill="none" stroke="#fff" stroke-width="6"/><circle cx="36" cy="46" r="5" fill="#fff"/><circle cx="64" cy="46" r="5" fill="#fff"/>',
-  pugno: '<rect x="24" y="34" width="52" height="44" rx="14" fill="#fff"/><rect x="24" y="22" width="13" height="24" rx="6" fill="#fff"/><rect x="41" y="18" width="13" height="28" rx="6" fill="#fff"/><rect x="58" y="22" width="13" height="24" rx="6" fill="#fff"/>',
-  gemma: '<path d="M50 8l26 30-26 54L24 38z" fill="#fff"/><path d="M24 38h52M50 8L38 38l12 54 12-54z" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="3"/>',
-  portale: '<circle cx="50" cy="50" r="36" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="10 7"/><circle cx="50" cy="50" r="20" fill="none" stroke="#fff" stroke-width="5"/>',
-  numero4: '<text x="50" y="74" font-size="72" font-weight="900" text-anchor="middle" fill="#fff" font-family="Arial Black,Arial">4</text>',
-  fiamma: '<path d="M50 6c6 22 26 30 26 52a26 26 0 0 1-52 0c0-14 8-22 14-32 2 8 6 12 10 14-2-12 0-24 2-34z" fill="#fff"/>',
-  roccia: '<path d="M18 78l8-44 26-18 30 20 4 42z" fill="#fff"/>',
-  elastico: '<path d="M14 66q18-34 36 0t36 0" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle cx="14" cy="66" r="8" fill="#fff"/><circle cx="86" cy="66" r="8" fill="#fff"/>',
-  invisibile: '<circle cx="50" cy="50" r="34" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="8 8"/><circle cx="50" cy="50" r="8" fill="#fff"/>',
-  cuore: '<path d="M50 86S14 62 14 36a18 18 0 0 1 36-6 18 18 0 0 1 36 6c0 26-36 50-36 50z" fill="#fff"/>',
-  teschio: '<path d="M50 12a30 30 0 0 1 30 30c0 12-6 18-12 22v12H32V64c-6-4-12-10-12-22a30 30 0 0 1 30-30z" fill="#fff"/><circle cx="38" cy="46" r="7" fill="rgba(0,0,0,.55)"/><circle cx="62" cy="46" r="7" fill="rgba(0,0,0,.55)"/>',
-  bilancia: '<path d="M50 14v58M26 82h48M50 22H22m56 0H50M22 22l-10 24h20zM78 22L68 46h20z" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>',
-  onda: '<path d="M8 62q14-26 28 0t28 0 28 0" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M8 36q14-26 28 0t28 0 28 0" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".65"/>',
-  ingranaggio: '<circle cx="50" cy="50" r="17" fill="none" stroke="#fff" stroke-width="7"/><g stroke="#fff" stroke-width="9" stroke-linecap="round"><path d="M50 10v14M50 76v14M10 50h14M76 50h14M22 22l10 10M68 68l10 10M78 22L68 32M32 68L22 78"/></g>',
-  mirino: '<circle cx="50" cy="50" r="30" fill="none" stroke="#fff" stroke-width="6"/><path d="M50 6v22M50 72v22M6 50h22M72 50h22" stroke="#fff" stroke-width="6" stroke-linecap="round"/><circle cx="50" cy="50" r="6" fill="#fff"/>',
-};
-/* Alias: nomi-emblema dei dati ricondotti a forme generiche originali */
-Object.assign(SYMBOLS, {
-  raggi: SYMBOLS.fulmine, vedova: SYMBOLS.occhio, corna: SYMBOLS.corona, caos: SYMBOLS.portale,
-  braccio: SYMBOLS.pugno, pantera: SYMBOLS.artigli, laboratorio: SYMBOLS.ingranaggio,
-  formica: SYMBOLS.mirino, vespa: SYMBOLS.ali, particelle: SYMBOLS.gemma, musica: SYMBOLS.onda,
-  lama: SYMBOLS.freccia, coltelli: SYMBOLS.artigli, razzo: SYMBOLS.freccia, albero: SYMBOLS.ramo,
-  antenne: SYMBOLS.occhio, metallo: SYMBOLS.ingranaggio, pinna: SYMBOLS.onda, guanto: SYMBOLS.pugno,
-  rete: SYMBOLS.ragnatela, artiglio: SYMBOLS.artigli, piume: SYMBOLS.ali, illusione: SYMBOLS.portale,
-  corda: SYMBOLS.elastico, terra: SYMBOLS.roccia, arco: SYMBOLS.freccia, giubbotto: SYMBOLS.scudo,
-  bracciale: SYMBOLS.anelli, tribunale: SYMBOLS.bilancia, armatura: SYMBOLS.scudo,
-  formula: SYMBOLS.ingranaggio, campo: SYMBOLS.invisibile, pianeta: SYMBOLS.portale,
-  "città": SYMBOLS.roccia, violetto: SYMBOLS.gemma, tempo: SYMBOLS.portale, luce: SYMBOLS.sole,
-  porta: SYMBOLS.portale, badge: SYMBOLS.stella, libro: SYMBOLS.occhio, spada: SYMBOLS.freccia,
-  eco: SYMBOLS.onda, medaglia: SYMBOLS.stella, specchio: SYMBOLS.portale, cartella: SYMBOLS.ingranaggio,
-  crescita: SYMBOLS.ramo, oro: SYMBOLS.sole, vuoto: SYMBOLS.luna, cinema: SYMBOLS.occhio,
-  lancia: SYMBOLS.freccia,
-});
-const symbolSvg = name => `<svg viewBox="0 0 100 100" aria-hidden="true">${SYMBOLS[name] || SYMBOLS.stella}</svg>`;
 const initials = name => name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
 
 /* ---------- Navigazione ---------- */
@@ -842,7 +791,7 @@ function renderQuiz() {
   const best = lsGet("um-quiz-best", null);
   if (!quiz) {
     box.innerHTML = `<div class="quiz-start">
-      <div class="quiz-heroes">${["tony-stark", "steve-rogers", "thor", "peter-parker", "wanda-maximoff", "t-challa"]
+      <div class="quiz-heroes">${["logan", "wade-wilson", "marc-spector", "jennifer-walters", "kamala-khan", "sentry-bob"]
         .map(id => charById.get(id)).filter(Boolean)
         .map(c => `<span class="saga-hero">${ART.portrait(c)}</span>`).join("")}</div>
       <h3>Pronto?</h3>
