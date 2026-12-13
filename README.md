@@ -15,7 +15,13 @@ Guida fan **non ufficiale**, in italiano semplice e mobile-first, ai **film e al
 - **Altri universi**: Defenders/Netflix, Agents of S.H.I.E.L.D., X-Men Fox, Spider-Man e Venom Sony, X-Men '97 — separati dalla timeline principale per non confondere.
 - **Copertine illustrate originali** per ogni titolo (scena per tema: spazio, Wakanda, regno nordico, magia, multiverso, città…) con i protagonisti disegnati, in timeline, percorsi, collegamenti, ricerca e scheda dettaglio.
 - **Dettaglio titolo**: cosa guardare prima/dopo, personaggi, collegamenti in entrata/uscita, scena post-credit (importanza senza spoiler se lo spoiler è off).
-- Toggle **spoiler**, ricerca globale, accessibilità (focus visibile, aria, `prefers-reduced-motion`), PWA leggera (manifest + icona originale).
+- **«Continua da dove eri»** in home: progresso MCU, prossimo titolo secondo il percorso scelto (salvato), tempo stimato rimanente.
+- **Recap di 1 minuto** in ogni scheda titolo («Prima di guardarlo: ricorda»): prerequisiti, collegamenti e post-credit, rispettando l'impostazione spoiler.
+- **Planner maratona**: ore disponibili (preset + slider), ordine, serie sì/no; piano salvato con durate e resto. Durate serie stimate ~45 min/episodio, etichettate come stima.
+- **Quiz «Quanto conosci l'MCU?»**: 10 domande dai dati della guida, feedback immediato, miglior punteggio salvato.
+- **Backup progresso**: esporta/importa JSON (visti, percorso, spoiler, record quiz, piano) con validazione e anteprima prima di sovrascrivere.
+- Toggle **spoiler**, ricerca globale, accessibilità (focus visibile, aria, `prefers-reduced-motion`).
+- **PWA offline vera**: service worker (`sw.js`) che precacha app shell e dati; navigazioni network-first (niente versioni vecchie dopo un deploy), statici in cache versionata con pulizia delle vecchie cache e banner «nuova versione disponibile». **A ogni rilascio incrementare `CACHE_VERSION` in `sw.js`.**
 
 Copertura: film MCU e serie Disney+ usciti fino a **dicembre 2026**. I titoli futuri compaiono solo se annunciati con data (es. *Avengers: Doomsday*, 18 dicembre 2026, segnato «in arrivo»). Per i titoli 2026 le sinossi sono volutamente generiche e prudenti.
 
@@ -63,4 +69,5 @@ Solo per verificare elenco, fasi e date di uscita; nessun testo è stato copiato
 - Illustrazioni originali e stilizzate, disegnate per questa guida: niente immagini ufficiali, per scelta e per copyright. I personaggi sono evocati da costume, colori e accessori, senza ritratti degli attori.
 - Ordine cronologico: alcune serie e i titoli del multiverso hanno collocazione approssimativa (segnalata nell'app).
 - «Altri universi» è una selezione dei principali titoli non-MCU, non un catalogo esaustivo di ogni produzione Marvel storica.
-- Progresso salvato solo sul dispositivo/browser usato (localStorage), non sincronizzato.
+- Progresso salvato sul dispositivo (localStorage), non sincronizzato tra dispositivi: usa Esporta/Importa backup nei Percorsi per spostarlo.
+- Offline e installazione PWA vanno provati su iPhone reale (Safari): il service worker è verificato a livello di registrazione/asset, non su dispositivo fisico.
