@@ -726,3 +726,16 @@ body.tv-mode .bottomnav{display:none}
 body.tv-mode .title-card h3,body.tv-mode .char-card h3{font-size:1.45rem}
 body.tv-mode :focus-visible{outline-width:5px}
 @media (max-width:700px){.daily-box{grid-template-columns:1fr}.compare-grid{gap:10px}.compare-list li{flex-wrap:wrap}.daily-hero img,.daily-cover img{height:190px}}
+
+/* v6.0 ambiziose */
+.where-box{margin:14px 0}
+.notify-box,.custom-path-box{background:rgba(10,13,32,.72);border:1px solid rgba(245,197,66,.35);border-radius:22px;padding:18px 20px;margin:14px 0;backdrop-filter:blur(10px)}
+.custom-chars{display:flex;flex-wrap:wrap;gap:8px;max-height:150px;overflow:auto;padding:6px 2px;margin-bottom:12px}
+.fav-chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:999px;padding:7px 12px;font-weight:700;cursor:pointer;background:rgba(255,255,255,.04)}
+.fav-chip.on{border-color:var(--gold);background:rgba(245,197,66,.16)}
+.fav-chip input{accent-color:var(--red);width:17px;height:17px}
+.custom-path-box input[type=number]{background:#0d0d18;color:var(--ink);border:2px solid var(--line);border-radius:999px;padding:9px 13px;font:inherit;min-height:44px;width:90px}
+.upcoming-card{display:grid;grid-template-columns:190px 1fr;gap:16px;background:rgba(10,13,32,.72);border:1px solid rgba(245,197,66,.3);border-radius:20px;padding:18px;margin:12px 0}
+.upcoming-date{display:flex;flex-direction:column;gap:4px}
+.upcoming-date strong{color:var(--gold);font-size:1.12rem}
+@media (max-width:700px){.upcoming-card{grid-template-columns:1fr}}

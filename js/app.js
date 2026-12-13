@@ -401,8 +401,21 @@ function updateProgress() {
 
 /* ---------- Altri universi ---------- */
 function renderAltri() {
-  $("#altriList").innerHTML = [...altri].sort((a, b) => a.release - b.release)
-    .map(t => titleCard(t)).join("");
+  const list = [...altri].sort((a, b) => a.release - b.release);
+  const count = $("#altriCount");
+  if (count) count.textContent = `${list.length} voci fuori dalla timeline principale (saghe raggruppate dove ha senso), separate dall'MCU per non confonderti.`;
+  $("#altriList").innerHTML = list.map(t => titleCard(t)).join("");
+}
+function watchWhere(t) {
+  if (t.where) return t.where;
+  if (t.id === "avengers-doomsday") return "Al cinema in Italia dal 16 dicembre 2026. In streaming arriverà dopo, su Disney+ (data non annunciata).";
+  if (t.id === "spider-man-brand-new-day") return "Non è su Disney+: in Italia è in noleggio/acquisto digitale (es. Prime Video). L'arrivo in abbonamento è atteso su Netflix (negli USA dal 29 dicembre 2026; data italiana da confermare).";
+  if (["spider-man-homecoming", "far-from-home", "no-way-home"].includes(t.id))
+    return "Disney+ fino al 31 dicembre 2026 secondo le rilevazioni di dicembre 2026 (poi lascia il catalogo); anche su HBO Max e altri servizi. Verifica prima di iniziare la maratona.";
+  if (t.id === "spider-man-sony-classici") return "Trilogia Raimi: Prime Video e HBO Max. The Amazing Spider-Man 1-2: Disney+ (fino al 31/12/2026 secondo le rilevazioni) e HBO Max.";
+  if (t.id === "venom-sony") return "Primo film su più servizi (Disney+, Netflix, Prime Video secondo le rilevazioni); i seguiti spesso solo a noleggio. Verifica nel catalogo.";
+  if (t.universe === "MCU") return "Disney+ (casa ufficiale dei film e delle serie Marvel Studios in Italia). Cerca il titolo nell'app Disney+.";
+  return "Disney+ per la maggior parte dei titoli Marvel fuori MCU (serie Netflix/Defenders, Agents of S.H.I.E.L.D., X-Men). Verifica nel catalogo italiano.";
 }
 
 /* ---------- Dettagli (modal) ---------- */
@@ -460,6 +473,9 @@ function openTitle(id) {
     <p class="muted">Nella storia: ${esc(t.chronoLabel || "—")}${t.approx ? " (collocazione approssimativa)" : ""} · Ordine di uscita MCU n. ${t.universe === "MCU" ? t.release : "— (altro universo)"}</p>
     ${spoilerBlock(t.spoiler)}
     <div class="card-foot">${watchedBtn(t)}</div>
+    <div class="detail-box where-box"><h4>📺 Dove guardarlo in Italia</h4>
+      <p>${esc(watchWhere(t))}</p>
+      <p class="muted small">Disponibilità verificata il 13 dicembre 2026: i cataloghi streaming cambiano spesso, controlla sempre nell'app del servizio prima di guardarlo.</p></div>
     ${episodesHtml(t)}
     <div class="detail-grid">
       <div class="detail-box"><h4>Guarda prima</h4>${miniTitleButtons(t.before)}</div>
@@ -993,6 +1009,7 @@ function backupData() {
     badges: lsGet("um-badges", []),
     heroResult: lsGet("um-hero-result", null),
     tvMode,
+    customPath: customPrefs,
     quizBest: lsGet("um-quiz-best", null),
     planner: plannerPrefs,
   };
@@ -1030,7 +1047,17 @@ function validateBackup(obj) {
   }
   const badgesIn = Array.isArray(obj.badges) ? obj.badges.filter(x => typeof x === "string") : [];
   const heroIn = charById.has(obj.heroResult) ? obj.heroResult : null;
-  return { data: { watched: known, unknown, path, order: ord, spoiler: !!obj.spoiler, spoilerLevel: spoilerLevelIn, textSize: textSizeIn, episodes: episodesIn, badges: badgesIn, heroResult: heroIn, tvMode: !!obj.tvMode, quizBest, planner, exportedAt: obj.exportedAt || null } };
+  let customIn = null;
+  if (obj.customPath && typeof obj.customPath === "object") {
+    customIn = {
+      hours: Math.min(100, Math.max(0, +obj.customPath.hours || 10)),
+      order: obj.customPath.order === "cronologico" ? "cronologico" : "uscita",
+      includeSeries: !!obj.customPath.includeSeries,
+      favorites: Array.isArray(obj.customPath.favorites) ? obj.customPath.favorites.filter(id => charById.has(id)) : [],
+      planIds: Array.isArray(obj.customPath.planIds) ? obj.customPath.planIds.filter(id => byId.has(id)) : null,
+    };
+  }
+  return { data: { watched: known, unknown, path, order: ord, spoiler: !!obj.spoiler, spoilerLevel: spoilerLevelIn, textSize: textSizeIn, episodes: episodesIn, badges: badgesIn, heroResult: heroIn, tvMode: !!obj.tvMode, customPath: customIn, quizBest, planner, exportedAt: obj.exportedAt || null } };
 }
 function applyBackup(d) {
   watched = new Set(d.watched);
@@ -1047,6 +1074,7 @@ function applyBackup(d) {
   tvMode = !!d.tvMode;
   try { localStorage.setItem("um-tv", tvMode ? "1" : "0"); } catch {}
   applyTv(); renderHeroQuiz(); renderBadges();
+  if (d.customPath) { customPrefs = d.customPath; lsSet("um-custom-path", customPrefs); initCustomPath(); }
   setSpoilerLevel(d.spoilerLevel || (d.spoiler ? "completi" : "leggeri"));
   if (d.quizBest != null) lsSet("um-quiz-best", d.quizBest);
   if (d.planner) { plannerPrefs = d.planner; lsSet("um-planner", plannerPrefs); initPlanner(); }
@@ -1218,6 +1246,7 @@ function initFeatures() {
   initOffline();
   renderStats();
   initPhase2();
+  initPhase3();
 }
 
 /* ================= Fase 2 v5.2: pacchetto spettacolare ================= */
@@ -1490,4 +1519,211 @@ function initPhase2() {
     try { localStorage.setItem("um-tv", tvMode ? "1" : "0"); } catch {}
     applyTv();
   });
+}
+
+/* ================= Fase 3 v6.0: ambiziose ================= */
+const UPCOMING = [
+  { title: "Avengers: Doomsday", date: "2026-12-16", label: "16 dicembre 2026", where: "Al cinema in Italia", note: "Grande film evento della Saga del Multiverso (negli USA dal 18 dicembre).", confirmed: true },
+  { title: "Il vostro amichevole Spider-Man di quartiere — Stagione 2", date: "2027-01-13", label: "13 gennaio 2027", where: "Disney+", note: "Serie animata; la data è riportata da più fonti ma Disney+ non l'ha ancora elencata ufficialmente.", confirmed: false },
+  { title: "Daredevil: Rinascita — Stagione 3", date: "2027-03-01", label: "Marzo 2027", where: "Disney+", note: "Finestra di uscita riportata dalle fonti; giorno esatto da confermare.", confirmed: false },
+  { title: "Spider-Man: Beyond the Spider-Verse (Sony, altro universo)", date: "2027-06-18", label: "Giugno 2027", where: "Al cinema", note: "Film animato Sony fuori dall'MCU; le fonti riportano date diverse a giugno: da confermare.", confirmed: false },
+  { title: "Avengers: Secret Wars", date: "2027-12-17", label: "17 dicembre 2027", where: "Al cinema", note: "Finale della Saga del Multiverso, un anno dopo Doomsday.", confirmed: true },
+  { title: "X-Men (MCU)", date: "2028-05-05", label: "5 maggio 2028", where: "Al cinema", note: "Primo film MCU sugli X-Men, dopo Secret Wars.", confirmed: true },
+  { title: "Ghost Rider (MCU)", date: "2028-07-28", label: "28 luglio 2028", where: "Al cinema", note: "Annunciato da Marvel Studios per l'estate 2028.", confirmed: true },
+  { title: "Black Panther 3", date: "2028-12-15", label: "15 dicembre 2028", where: "Al cinema", note: "Terzo film su Black Panther, chiusura del 2028 Marvel.", confirmed: true },
+];
+function icsFor(u) {
+  const dt = u.date.replace(/-/g, "");
+  const next = new Date(u.date + "T12:00:00Z");
+  next.setUTCDate(next.getUTCDate() + 1);
+  const dtEnd = next.toISOString().slice(0, 10).replace(/-/g, "");
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Universo Marvel//Uscite//IT",
+    "BEGIN:VEVENT", `UID:${dt}-${u.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}@universo-marvel`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").split(".")[0]}Z`,
+    `DTSTART;VALUE=DATE:${dt}`, `DTEND;VALUE=DATE:${dtEnd}`,
+    `SUMMARY:🎬 ${u.title}`, `DESCRIPTION:${u.where}. ${u.note} Data verificata il 13/12/2026: può cambiare.`,
+    "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", `DESCRIPTION:Domani esce ${u.title}`, "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+}
+function renderUpcoming() {
+  const box = $("#upcomingList");
+  if (!box) return;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  box.innerHTML = UPCOMING.map((u, i) => {
+    const days = Math.round((new Date(u.date + "T12:00:00") - today) / 86400000);
+    const when = days < 0 ? "già uscito" : days === 0 ? "esce oggi!" : days === 1 ? "esce domani!" : `tra ${days} giorni`;
+    return `<article class="upcoming-card">
+      <div class="upcoming-date"><strong>${esc(u.label)}</strong><span class="muted small">${when}</span></div>
+      <div class="upcoming-body">
+        <h3>${esc(u.title)} ${u.confirmed ? "" : `<span class="chip gold">data da confermare</span>`}</h3>
+        <p><strong>Dove:</strong> ${esc(u.where)}</p>
+        <p class="muted">${esc(u.note)}</p>
+        <button class="btn btn-ghost btn-small" data-ics="${i}">📅 Aggiungi al calendario (.ics)</button>
+      </div></article>`;
+  }).join("") + `<p class="muted small">Su iPhone il file .ics si apre in Calendario: tocca «Aggiungi» per salvare il promemoria con avviso il giorno prima. Se invece lo scarica, lo trovi nell'app File, in Download.</p>`;
+  $$("#upcomingList [data-ics]").forEach(b => b.addEventListener("click", () => {
+    const u = UPCOMING[+b.dataset.ics];
+    const blob = new Blob([icsFor(u)], { type: "text/calendar" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = u.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase() + ".ics";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }));
+}
+function checkReleaseReminder() {
+  try {
+    if (localStorage.getItem("um-notify") !== "1") return;
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const soon = UPCOMING.find(u => {
+      const days = Math.round((new Date(u.date + "T12:00:00") - today) / 86400000);
+      return days >= 0 && days <= 7;
+    });
+    if (!soon) return;
+    const key = "um-notified-" + soon.date;
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, "1");
+    new Notification("Universo Marvel — Film & Serie", {
+      body: `${soon.title}: ${soon.label} (${soon.where}).`,
+    });
+  } catch {}
+}
+function initNotify() {
+  const btn = $("#notifyBtn"), msg = $("#notifyMsg");
+  if (!btn) return;
+  const state = () => {
+    try { return localStorage.getItem("um-notify") === "1"; } catch { return false; }
+  };
+  const paint = () => { btn.textContent = state() ? "Avvisi locali attivi ✓ (tocca per disattivare)" : "Attiva avvisi locali"; };
+  paint();
+  btn.addEventListener("click", async () => {
+    if (state()) {
+      try { localStorage.setItem("um-notify", "0"); } catch {}
+      paint();
+      if (msg) msg.textContent = "Avvisi locali disattivati.";
+      return;
+    }
+    if (!("Notification" in window)) {
+      if (msg) msg.textContent = "Questo browser non supporta le notifiche: usa il promemoria in calendario (.ics), è il modo più affidabile.";
+      return;
+    }
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm === "granted") {
+        try { localStorage.setItem("um-notify", "1"); } catch {}
+        paint();
+        if (msg) msg.textContent = "Avvisi locali attivi: ti avviso quando apri l'app nella settimana di un'uscita. Non sono notifiche push da server.";
+        checkReleaseReminder();
+      } else if (msg) {
+        msg.textContent = "Permesso non concesso: nessun problema, usa il promemoria in calendario (.ics).";
+      }
+    } catch {
+      if (msg) msg.textContent = "Non riesco ad attivare le notifiche qui: usa il promemoria in calendario (.ics).";
+    }
+  });
+  checkReleaseReminder();
+}
+
+/* ---------- Percorso personalizzato ---------- */
+let customPrefs = lsGet("um-custom-path", { hours: 10, order: "uscita", includeSeries: true, favorites: [], planIds: null });
+function renderCustomChars() {
+  const box = $("#customChars");
+  if (!box) return;
+  const favs = new Set(customPrefs.favorites || []);
+  box.innerHTML = [...CHARACTERS].sort((x, y) => x.name.localeCompare(y.name, "it")).map(c =>
+    `<label class="fav-chip ${favs.has(c.id) ? "on" : ""}"><input type="checkbox" data-fav="${c.id}" ${favs.has(c.id) ? "checked" : ""}> ${esc(c.alias || c.name)}</label>`).join("");
+  $$("#customChars [data-fav]").forEach(input => input.addEventListener("change", () => {
+    const set = new Set(customPrefs.favorites || []);
+    input.checked ? set.add(input.dataset.fav) : set.delete(input.dataset.fav);
+    customPrefs.favorites = [...set];
+    input.closest(".fav-chip")?.classList.toggle("on", input.checked);
+    lsSet("um-custom-path", customPrefs);
+  }));
+}
+function generateCustomPath() {
+  const budget = Math.max(0, Math.round((+customPrefs.hours || 0) * 60));
+  const favs = new Set(customPrefs.favorites || []);
+  const candidates = watchableMcu()
+    .filter(t => !watched.has(t.id))
+    .filter(t => customPrefs.includeSeries || t.type === "Film")
+    .map(t => ({
+      t,
+      score: (t.characters || []).filter(id => favs.has(id)).length * 3 + (ESSENTIAL.includes(t.id) ? 1 : 0),
+      dur: durationMin(t) || 0,
+    }))
+    .filter(x => x.dur > 0)
+    .sort((x, y) => y.score - x.score || x.t.release - y.t.release);
+  const chosen = new Map();
+  let used = 0;
+  const tryAdd = t => {
+    if (chosen.has(t.id) || watched.has(t.id)) return true;
+    const d = durationMin(t) || 0;
+    if (!d || used + d > budget) return false;
+    chosen.set(t.id, t); used += d; return true;
+  };
+  for (const { t } of candidates) {
+    if (used >= budget) break;
+    const before = (t.before || []).map(id => byId.get(id)).filter(b => b && b.universe === "MCU" && !b.upcoming);
+    const snapshot = new Map(chosen), usedBefore = used;
+    let ok = true;
+    for (const b of before) if (!tryAdd(b)) { ok = false; break; }
+    if (ok && !tryAdd(t)) ok = false;
+    if (!ok) { chosen.clear(); snapshot.forEach((v, k) => chosen.set(k, v)); used = usedBefore; }
+  }
+  const plan = [...chosen.values()].sort((x, y) =>
+    customPrefs.order === "cronologico" ? x.chrono - y.chrono : x.release - y.release);
+  customPrefs.planIds = plan.map(t => t.id);
+  lsSet("um-custom-path", customPrefs);
+  renderCustomResult();
+}
+function renderCustomResult() {
+  const box = $("#customResult");
+  if (!box) return;
+  const ids = customPrefs.planIds;
+  if (!ids) { box.innerHTML = `<p class="muted">Nessun percorso personalizzato ancora: imposta tempo e preferiti, poi tocca «Crea il mio percorso».</p>`; return; }
+  const plan = ids.map(id => byId.get(id)).filter(Boolean);
+  if (!plan.length) {
+    box.innerHTML = `<p class="muted">Con questo tempo non rientra nessun titolo non visto (o hai già visto tutto). Aumenta le ore o includi le serie.</p>`;
+    return;
+  }
+  const used = plan.reduce((s, t) => s + (durationMin(t) || 0), 0);
+  const favNames = (customPrefs.favorites || []).map(id => charById.get(id)).filter(Boolean).map(c => c.alias || c.name);
+  box.innerHTML = `
+    <div class="planner-summary"><strong>Il tuo percorso: ${plan.length} titoli · ${fmtDuration(used)}</strong>
+    <span class="muted">su ${customPrefs.hours} ore · ${customPrefs.order === "cronologico" ? "ordine cronologico" : "ordine di uscita"}${favNames.length ? " · preferiti: " + esc(favNames.join(", ")) : ""} · spoiler: ${esc(spoilerLevel)}</span></div>
+    <ol class="path-list">${plan.map((t, i) => `
+      <li class="${watched.has(t.id) ? "done" : ""}">
+        <span class="path-num">${watched.has(t.id) ? "✓" : i + 1}</span>
+        <span class="path-cover">${ART.cover(t, leadChars(t)[0])}</span>
+        <div class="path-main">
+          <button class="title-link" data-open-title="${t.id}">${esc(t.title)}</button>
+          <div class="meta">${metaChips(t)}</div>
+          <p class="muted" style="margin:0">${esc(whyText(t))}</p>
+          <p class="muted small" style="margin:0">📺 ${esc(watchWhere(t))}</p>
+        </div>
+        ${watchedBtn(t)}
+      </li>`).join("")}</ol>`;
+}
+function initCustomPath() {
+  const hours = $("#customHours");
+  if (!hours) return;
+  hours.value = customPrefs.hours;
+  $("#customOrder").value = customPrefs.order;
+  $("#customSeries").checked = !!customPrefs.includeSeries;
+  renderCustomChars();
+  renderCustomResult();
+  $("#customGo").addEventListener("click", () => {
+    customPrefs.hours = Math.min(100, Math.max(0, +hours.value || 0));
+    customPrefs.order = $("#customOrder").value;
+    customPrefs.includeSeries = $("#customSeries").checked;
+    lsSet("um-custom-path", customPrefs);
+    generateCustomPath();
+  });
+}
+function initPhase3() {
+  renderUpcoming();
+  initNotify();
+  initCustomPath();
 }

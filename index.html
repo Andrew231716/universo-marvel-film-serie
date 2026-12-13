@@ -33,6 +33,7 @@
     <button data-nav="traguardi">Traguardi</button>
     <button data-nav="confronto">Confronto</button>
     <button data-nav="altri">Altri universi</button>
+    <button data-nav="uscite">Prossime uscite</button>
   </nav>
   <div class="top-actions">
     <button id="searchBtn" class="icon-btn" aria-label="Cerca titoli e personaggi">⌕ <span>Cerca</span></button>
@@ -206,6 +207,24 @@
       <div id="importPreview" class="import-preview" hidden></div>
       <p id="backupMsg" class="muted small" aria-live="polite"></p>
     </div>
+    <div class="custom-path-box">
+      <h3>🎯 Percorso personalizzato</h3>
+      <p class="muted">Dimmi quanto tempo hai e i tuoi personaggi preferiti: creo un percorso con titoli non ancora visti, rispettando il tuo livello spoiler attuale. Il percorso resta salvato.</p>
+      <div class="planner-options">
+        <label>Ore disponibili <input type="number" id="customHours" min="1" max="100" step="1" value="10" aria-label="Ore disponibili per il percorso personalizzato"></label>
+        <label>Ordine
+          <select id="customOrder" aria-label="Ordine del percorso personalizzato">
+            <option value="uscita">Ordine di uscita</option>
+            <option value="cronologico">Ordine cronologico</option>
+          </select>
+        </label>
+        <label class="check-inline"><input type="checkbox" id="customSeries" checked> Includi le serie</label>
+        <button id="customGo" class="btn btn-red btn-small">Crea il mio percorso</button>
+      </div>
+      <p class="muted small">Personaggi preferiti (facoltativo, scegli quelli che vuoi):</p>
+      <div id="customChars" class="custom-chars"></div>
+      <div id="customResult" aria-live="polite"></div>
+    </div>
     <div class="toolbar">
       <div class="segmented" id="pathTabs" role="tablist" aria-label="Scegli percorso">
         <button class="seg active" data-path="uscita" role="tab">Prima volta (uscita)</button>
@@ -267,9 +286,22 @@
     <div id="compareBox"></div>
   </section>
 
+  <!-- PROSSIME USCITE -->
+  <section id="view-uscite" class="view" hidden>
+    <div class="section-head big art-percorsi"><h2>Prossime uscite</h2><p>Date verificate il <strong>13 dicembre 2026</strong> su fonti pubbliche: le date possono cambiare, quelle segnate «da confermare» non sono ancora ufficiali per l'Italia. Puoi salvare un promemoria nel calendario del telefono con il file .ics.</p></div>
+    <div class="notify-box">
+      <h3>🔔 Avvisi sulle uscite</h3>
+      <p class="muted">Questa è una web app senza server: <strong>non può mandare notifiche push</strong> come le app dello store. Se attivi gli avvisi locali, quando apri l'app vicino a un'uscita ti mostro un promemoria (serve il permesso del browser; su iPhone funziona meglio con l'app aggiunta alla schermata Home). Il modo più affidabile resta il promemoria in calendario (.ics) qui sotto.</p>
+      <button id="notifyBtn" class="btn btn-ghost btn-small">Attiva avvisi locali</button>
+      <span id="notifyMsg" class="muted small" aria-live="polite"></span>
+    </div>
+    <div id="upcomingList"></div>
+  </section>
+
   <!-- ALTRI UNIVERSI -->
   <section id="view-altri" class="view" hidden>
     <div class="section-head big art-altri"><h2>Altri universi / da sapere</h2><p>Film e serie Marvel fuori dalla timeline principale MCU (o collegati solo in parte). Li teniamo separati per non confonderti: puoi guardarli quando vuoi, non servono per seguire la storia principale — salvo qualche personaggio che poi “entra” nell'MCU.</p></div>
+    <p id="altriCount" class="muted" aria-live="polite"></p>
     <div id="altriList" class="title-grid"></div>
   </section>
 </main>
@@ -277,7 +309,7 @@
 <footer>
   <div class="footer-logo"><img data-raster="assets/logo.webp.b64" alt="" loading="lazy" width="512" height="512"><div class="hero-wordmark"><span>UNIVERSO <strong>MARVEL</strong></span><small>FILM &amp; SERIE</small></div></div>
   <p><strong>Universo Marvel — Film &amp; Serie</strong> è un progetto fan non ufficiale, gratuito e senza pubblicità. Non è affiliato a Marvel, Disney o Sony. Tutti i nomi di personaggi e titoli appartengono ai rispettivi proprietari. Testi e illustrazioni dipinte di questa guida sono originali, creati per Andrea; nessun poster, logo, fotogramma o artwork ufficiale è utilizzato.</p>
-  <p class="muted">Copertura: film MCU e serie Disney+ usciti fino a dicembre 2026, più i principali titoli Marvel di altri universi. I titoli futuri sono segnati “in arrivo” solo se annunciati con data. <span id="buildMarker">v5.2 · pacchetto spettacolare: quiz Che eroe sei, traguardi, eroe del giorno, confronto ordini e modalità TV</span></p>
+  <p class="muted">Copertura: film MCU e serie Disney+ usciti fino a dicembre 2026, più i principali titoli Marvel di altri universi. I titoli futuri sono segnati “in arrivo” solo se annunciati con data. <span id="buildMarker">v6.0 · dove guardare in Italia, prossime uscite con promemoria calendario, altri universi ampliati e percorso personalizzato</span></p>
 </footer>
 
 <nav class="bottomnav" aria-label="Navigazione rapida">
