@@ -66,6 +66,13 @@ const initials = name => name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => 
 
 /* ---------- Navigazione ---------- */
 function show(view) {
+  if (document.body.dataset.view && document.body.dataset.view !== view &&
+      !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    document.body.classList.remove("portal");
+    void document.body.offsetWidth;
+    document.body.classList.add("portal");
+    setTimeout(() => document.body.classList.remove("portal"), 650);
+  }
   document.body.dataset.view = view;
   $$(".view").forEach(v => v.hidden = v.id !== "view-" + view);
   $$("[data-nav]").forEach(b => b.classList.toggle("active", b.dataset.nav === view));
@@ -170,7 +177,7 @@ document.addEventListener("keydown", e => {
   }
   if (e.key === "Escape") { closeModal(); $("#searchOverlay").hidden = true; }
 });
-function refreshWatchedUI() { renderTimeline(); renderPath(); renderPhases(); renderAltri(); updateProgress(); renderContinue(); renderPlannerSaved(); renderStats(); }
+function refreshWatchedUI() { renderTimeline(); renderPath(); renderPhases(); renderAltri(); updateProgress(); renderContinue(); renderPlannerSaved(); renderStats(); renderBadges(); }
 
 /* ---------- Timeline ---------- */
 function renderTimeline() {
@@ -983,6 +990,9 @@ function backupData() {
     spoilerLevel,
     textSize,
     episodes,
+    badges: lsGet("um-badges", []),
+    heroResult: lsGet("um-hero-result", null),
+    tvMode,
     quizBest: lsGet("um-quiz-best", null),
     planner: plannerPrefs,
   };
@@ -1018,7 +1028,9 @@ function validateBackup(obj) {
         episodesIn[id] = [...new Set(arr.filter(n => Number.isInteger(n) && n >= 1 && n <= episodeCount(t)))].sort((x, y) => x - y);
     }
   }
-  return { data: { watched: known, unknown, path, order: ord, spoiler: !!obj.spoiler, spoilerLevel: spoilerLevelIn, textSize: textSizeIn, episodes: episodesIn, quizBest, planner, exportedAt: obj.exportedAt || null } };
+  const badgesIn = Array.isArray(obj.badges) ? obj.badges.filter(x => typeof x === "string") : [];
+  const heroIn = charById.has(obj.heroResult) ? obj.heroResult : null;
+  return { data: { watched: known, unknown, path, order: ord, spoiler: !!obj.spoiler, spoilerLevel: spoilerLevelIn, textSize: textSizeIn, episodes: episodesIn, badges: badgesIn, heroResult: heroIn, tvMode: !!obj.tvMode, quizBest, planner, exportedAt: obj.exportedAt || null } };
 }
 function applyBackup(d) {
   watched = new Set(d.watched);
@@ -1030,6 +1042,11 @@ function applyBackup(d) {
   applyTextSize();
   try { localStorage.setItem("um-text-size", textSize); } catch {}
   const tx = $("#textSize"); if (tx) tx.value = textSize;
+  lsSet("um-badges", d.badges || []);
+  if (d.heroResult) lsSet("um-hero-result", d.heroResult);
+  tvMode = !!d.tvMode;
+  try { localStorage.setItem("um-tv", tvMode ? "1" : "0"); } catch {}
+  applyTv(); renderHeroQuiz(); renderBadges();
   setSpoilerLevel(d.spoilerLevel || (d.spoiler ? "completi" : "leggeri"));
   if (d.quizBest != null) lsSet("um-quiz-best", d.quizBest);
   if (d.planner) { plannerPrefs = d.planner; lsSet("um-planner", plannerPrefs); initPlanner(); }
@@ -1200,4 +1217,277 @@ function initFeatures() {
   initBackup();
   initOffline();
   renderStats();
+  initPhase2();
+}
+
+/* ================= Fase 2 v5.2: pacchetto spettacolare ================= */
+/* ---------- Eroe e titolo del giorno (deterministici) ---------- */
+function dayIndex() {
+  const now = new Date();
+  return Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+}
+function renderDaily() {
+  const box = $("#dailyBox");
+  if (!box) return;
+  const d = dayIndex();
+  const heroes = CHARACTERS.filter(c => c.role === "Eroe");
+  const hero = heroes[d % heroes.length];
+  const titles = watchableMcu();
+  const title = titles[(d * 7 + 3) % titles.length];
+  box.innerHTML = `
+    <article class="daily-card">
+      <p class="kicker">⭐ Eroe del giorno</p>
+      <button class="daily-hero" data-open-char="${hero.id}" aria-label="Scheda di ${esc(hero.name)}">${ART.portrait(hero)}</button>
+      <h3>${esc(hero.name)}${hero.alias ? ` <span class="muted">· ${esc(hero.alias)}</span>` : ""}</h3>
+      <p>${esc(powersText(hero))}</p>
+    </article>
+    <article class="daily-card">
+      <p class="kicker">🎬 Titolo del giorno</p>
+      <button class="daily-cover" data-open-title="${title.id}" aria-label="Scheda di ${esc(title.title)}">${ART.cover(title, leadChars(title)[0], leadChars(title)[1])}</button>
+      <h3>${esc(title.title)} <span class="muted">(${title.year})</span></h3>
+      <div class="meta">${metaChips(title)}</div>
+      <p>${esc(synopsisText(title))}</p>
+      ${watchedBtn(title)}
+    </article>`;
+}
+
+/* ---------- Badge / traguardi ---------- */
+function badgeDefs() {
+  const seen = watchableMcu().filter(t => watched.has(t.id));
+  const films = seen.filter(t => t.type === "Film").length;
+  const seriesDone = TITLES.filter(t => ["Serie", "Animazione"].includes(t.type) && watched.has(t.id)).length;
+  const epSeen = TITLES.filter(isEpisodic).reduce((s, t) => s + seenEpisodes(t), 0);
+  const best = lsGet("um-quiz-best", null) || 0;
+  const heroResult = lsGet("um-hero-result", null);
+  const defs = [
+    { id: "primo", icon: "🎬", name: "Prima visione", desc: "Segna il primo titolo come visto.", done: seen.length >= 1 },
+    { id: "dieci", icon: "🍿", name: "Maratoneta", desc: "Guarda 10 titoli MCU.", done: seen.length >= 10 },
+    { id: "venticinque", icon: "🚀", name: "Viaggiatore MCU", desc: "Guarda 25 titoli MCU.", done: seen.length >= 25 },
+    { id: "meta", icon: "🌌", name: "Metà universo", desc: "Guarda metà dei titoli MCU.", done: seen.length >= Math.ceil(watchableMcu().length / 2) },
+    { id: "tutto", icon: "🏆", name: "Universo completato", desc: "Guarda tutti i titoli MCU usciti.", done: seen.length >= watchableMcu().length },
+    { id: "film10", icon: "🎞️", name: "Cinefilo", desc: "Guarda 10 film MCU.", done: films >= 10 },
+    { id: "serie1", icon: "📺", name: "Prima serie", desc: "Completa una serie.", done: seriesDone >= 1 },
+    { id: "serie5", icon: "🛋️", name: "Re del divano", desc: "Completa 5 serie.", done: seriesDone >= 5 },
+    { id: "ep50", icon: "⏩", name: "50 episodi", desc: "Segna 50 episodi visti.", done: epSeen >= 50 },
+    { id: "quiz10", icon: "🧠", name: "Quiz perfetto", desc: "Fai 10/10 nel quiz di conoscenza.", done: best >= 10 },
+    { id: "quiz7", icon: "⭐", name: "Esperto MCU", desc: "Fai almeno 7/10 nel quiz.", done: best >= 7 },
+    { id: "eroe", icon: "🦸", name: "Il tuo eroe", desc: "Completa il quiz «Che eroe sei?».", done: !!heroResult },
+  ];
+  PHASES.forEach(p => {
+    const titles = watchableMcu().filter(t => t.phase === p.phase);
+    defs.push({ id: "fase" + p.phase, icon: "💎", name: `Fase ${p.phase} completata`,
+      desc: `Guarda tutti i titoli della Fase ${p.phase}.`,
+      done: titles.length > 0 && titles.every(t => watched.has(t.id)) });
+  });
+  const sagaDone = saga => {
+    const titles = watchableMcu().filter(t => t.saga === saga);
+    return titles.length > 0 && titles.every(t => watched.has(t.id));
+  };
+  defs.push({ id: "saga-infinito", icon: "♾️", name: "Saga dell'Infinito", desc: "Completa le Fasi 1–3.", done: sagaDone("Saga dell'Infinito") });
+  defs.push({ id: "saga-multiverso", icon: "🌀", name: "Saga del Multiverso", desc: "Completa le Fasi 4–6 uscite.", done: sagaDone("Saga del Multiverso") });
+  return defs;
+}
+function renderBadges() {
+  const box = $("#badgeBox");
+  const defs = badgeDefs();
+  const unlocked = defs.filter(b => b.done).map(b => b.id);
+  const prev = lsGet("um-badges", []);
+  const fresh = unlocked.filter(id => !prev.includes(id));
+  lsSet("um-badges", unlocked);
+  if (!box) return;
+  box.innerHTML = `
+    <p class="lead-sm">Hai sbloccato <strong>${unlocked.length} di ${defs.length}</strong> traguardi.</p>
+    ${fresh.length ? `<p class="badge-fresh">🎉 Nuovi traguardi sbloccati: ${fresh.map(id => esc(defs.find(b => b.id === id)?.name || id)).join(", ")}!</p>` : ""}
+    <div class="badge-grid">${defs.map(b => `
+      <article class="badge-card ${b.done ? "unlocked" : "locked"}">
+        <div class="badge-icon" aria-hidden="true">${b.done ? b.icon : "🔒"}</div>
+        <h3>${esc(b.name)}</h3><p class="muted">${esc(b.desc)}</p>
+        <span class="chip ${b.done ? "gold" : "dark"}">${b.done ? "Sbloccato ✓" : "Da sbloccare"}</span>
+      </article>`).join("")}</div>`;
+}
+
+/* ---------- Confronto ordini ---------- */
+function renderCompare() {
+  const box = $("#compareBox");
+  if (!box) return;
+  const byRelease = [...watchableMcu()].sort((x, y) => x.release - y.release);
+  const byChrono = [...watchableMcu()].sort((x, y) => x.chrono - y.chrono);
+  const row = (t, i, otherPos) => {
+    const diff = Math.abs(i - otherPos);
+    return `<li class="${diff >= 8 ? "moved" : ""} ${watched.has(t.id) ? "done" : ""}">
+      <span class="path-num">${watched.has(t.id) ? "✓" : i + 1}</span>
+      <button class="title-link" data-open-title="${t.id}">${esc(t.title)}</button>
+      <span class="muted small">${t.year}${diff >= 8 ? ` · si sposta di ${diff} posizioni` : ""}</span></li>`;
+  };
+  box.innerHTML = `<div class="compare-grid">
+    <div><h3>Ordine di uscita</h3><ol class="compare-list">${byRelease.map((t, i) => row(t, i, t.chrono - 1)).join("")}</ol></div>
+    <div><h3>Ordine cronologico</h3><ol class="compare-list">${byChrono.map((t, i) => row(t, i, t.release - 1)).join("")}</ol></div>
+  </div>
+  <p class="muted small">Consiglio: per la prima volta usa l'ordine di uscita; il cronologico è bellissimo per un secondo giro.</p>`;
+}
+
+/* ---------- Modalità TV ---------- */
+let tvMode = (() => { try { return localStorage.getItem("um-tv") === "1"; } catch { return false; } })();
+function applyTv() {
+  document.body.classList.toggle("tv-mode", tvMode);
+  const b = $("#tvToggle");
+  if (b) b.setAttribute("aria-pressed", String(tvMode));
+}
+
+/* ---------- Quiz Che eroe sei? ---------- */
+const HERO_QUIZ = [
+  { q: "In un gruppo di amici, tu sei quello che…", a: [
+    ["Ha sempre un piano e una battuta pronta", "tony-stark"], ["Tiene unita la squadra e non lascia indietro nessuno", "steve-rogers"],
+    ["Parte all'avventura senza pensarci troppo", "thor"], ["Osserva in silenzio e capisce tutto", "natasha-romanoff"]] },
+  { q: "Il tuo superpotere ideale?", a: [
+    ["Tecnologia geniale costruita da me", "tony-stark"], ["Magia e portali tra i mondi", "stephen-strange"],
+    ["Forza e coraggio senza paura", "carol-danvers"], ["Agilità e riflessi fulminei", "peter-parker"]] },
+  { q: "Davanti a un problema difficile…", a: [
+    ["Studio, invento, risolvo", "shuri"], ["Respiro e cerco l'equilibrio", "stephen-strange"],
+    ["Lo affronto di petto, subito", "thor"], ["Trovo una scorciatoia furba", "scott-lang"]] },
+  { q: "Il tuo posto preferito?", a: [
+    ["Un laboratorio pieno di idee", "tony-stark"], ["La natura e la mia terra", "t-challa"],
+    ["Tra le stelle, in viaggio", "peter-quill"], ["Casa, con le persone che amo", "wanda-maximoff"]] },
+  { q: "Gli altri dicono che sei…", a: [
+    ["Leale e affidabile", "steve-rogers"], ["Divertente e un po' imprevedibile", "peter-quill"],
+    ["Calmo e saggio", "t-challa"], ["Intenso e protettivo", "wanda-maximoff"]] },
+  { q: "Scegli un oggetto:", a: [
+    ["Uno scudo", "steve-rogers"], ["Un mantello che vola", "stephen-strange"],
+    ["Una tuta super tecnologica", "tony-stark"], ["Un arco e frecce speciali", "clint-barton"]] },
+  { q: "La tua più grande forza?", a: [
+    ["Non arrendersi mai", "carol-danvers"], ["Capire le persone", "natasha-romanoff"],
+    ["Far ridere anche nei momenti difficili", "scott-lang"], ["Proteggere chi amo a ogni costo", "peter-parker"]] },
+  { q: "Il tuo finale perfetto?", a: [
+    ["Una grande festa con tutta la squadra", "thor"], ["Un nuovo inizio, in pace", "steve-rogers"],
+    ["Un'altra avventura nello spazio", "gamora"], ["Casa, famiglia e serenità", "clint-barton"]] },
+];
+let heroQuiz = null;
+function heroResultHtml(id) {
+  const c = charById.get(id);
+  if (!c) return "";
+  return `<div class="hero-result">
+    <div class="hero-result-portrait">${ART.portrait(c)}</div>
+    <p class="kicker">Il tuo eroe è</p>
+    <h3>${esc(c.name)}${c.alias ? ` · ${esc(c.alias)}` : ""}</h3>
+    <p>${esc(powersText(c))}</p>
+    <p class="muted">${spoilerNone() ? "" : esc(c.arc)}</p>
+    <div class="hero-cta" style="justify-content:center">
+      <button class="btn btn-red" id="heroCardBtn">📸 Salva / condividi la carta</button>
+      <button class="btn btn-ghost" data-open-char="${c.id}">Apri la scheda eroe</button>
+      <button class="btn btn-ghost" id="heroQuizAgain">Rifai il quiz</button>
+    </div>
+    <p id="heroCardMsg" class="muted small" aria-live="polite"></p>
+    <p class="muted small">Su iPhone: se si apre il menu di condivisione, scegli «Salva immagine» per metterla in Foto, oppure inviala a chi vuoi. Se invece parte un download, lo trovi nell'app File, in Download.</p>
+  </div>`;
+}
+function renderHeroQuiz() {
+  const box = $("#heroQuizBox");
+  if (!box) return;
+  const saved = lsGet("um-hero-result", null);
+  if (!heroQuiz) {
+    box.innerHTML = `<div class="quiz-start">
+      <h3>🦸 Che eroe sei?</h3>
+      <p>8 domande sulla tua personalità. Alla fine scopri l'eroe che ti somiglia e puoi salvare la tua carta.</p>
+      ${saved && charById.get(saved) ? `<p class="muted">Il tuo ultimo risultato: <strong>${esc(charById.get(saved).name)}</strong></p>` : ""}
+      <button id="heroQuizStart" class="btn btn-red">${saved ? "Rifai il quiz" : "Inizia"}</button>
+      ${saved ? heroResultHtml(saved) : ""}
+    </div>`;
+    $("#heroQuizStart").addEventListener("click", () => { heroQuiz = { i: 0, scores: {} }; renderHeroQuiz(); });
+    bindHeroResult(saved);
+    return;
+  }
+  if (heroQuiz.i >= HERO_QUIZ.length) {
+    const winner = Object.entries(heroQuiz.scores).sort((x, y) => y[1] - x[1])[0][0];
+    lsSet("um-hero-result", winner);
+    heroQuiz = null;
+    renderBadges();
+    box.innerHTML = heroResultHtml(winner);
+    bindHeroResult(winner);
+    return;
+  }
+  const q = HERO_QUIZ[heroQuiz.i];
+  box.innerHTML = `
+    <div class="quiz-head"><span class="chip gold">Domanda ${heroQuiz.i + 1} di ${HERO_QUIZ.length}</span></div>
+    <div class="progress-bar" role="progressbar" aria-label="Avanzamento quiz eroe" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(heroQuiz.i / HERO_QUIZ.length * 100)}"><div style="width:${heroQuiz.i / HERO_QUIZ.length * 100}%"></div></div>
+    <h3 class="quiz-q">${esc(q.q)}</h3>
+    <div class="quiz-options">${q.a.map(([text, id], i) => `<button class="quiz-opt" data-hero-opt="${i}">${esc(text)}</button>`).join("")}</div>`;
+  $$("#heroQuizBox [data-hero-opt]").forEach(b => b.addEventListener("click", () => {
+    const id = q.a[+b.dataset.heroOpt][1];
+    heroQuiz.scores[id] = (heroQuiz.scores[id] || 0) + 1;
+    heroQuiz.i++;
+    renderHeroQuiz();
+  }));
+}
+function bindHeroResult(id) {
+  if (!id) return;
+  $("#heroQuizAgain")?.addEventListener("click", () => { heroQuiz = { i: 0, scores: {} }; renderHeroQuiz(); });
+  $("#heroCardBtn")?.addEventListener("click", () => shareHeroCard(id));
+}
+async function shareHeroCard(id) {
+  const c = charById.get(id);
+  const msg = $("#heroCardMsg");
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080; canvas.height = 1350;
+    const ctx = canvas.getContext("2d");
+    const grad = ctx.createLinearGradient(0, 0, 1080, 1350);
+    grad.addColorStop(0, "#070a18"); grad.addColorStop(.55, "#2a0e2e"); grad.addColorStop(1, "#5c0f1c");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, 1080, 1350);
+    ctx.strokeStyle = "#f2b705"; ctx.lineWidth = 10; ctx.strokeRect(36, 36, 1008, 1278);
+    try {
+      const url = await ART.rasterUrl(`assets/portraits/${id}.webp.b64`);
+      if (url) {
+        const img = new Image();
+        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+        ctx.save();
+        ctx.beginPath(); ctx.arc(540, 430, 300, 0, Math.PI * 2); ctx.clip();
+        ctx.drawImage(img, 240, 130, 600, 600);
+        ctx.restore();
+        ctx.strokeStyle = "#f2b705"; ctx.lineWidth = 8;
+        ctx.beginPath(); ctx.arc(540, 430, 300, 0, Math.PI * 2); ctx.stroke();
+      }
+    } catch {}
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#f2b705"; ctx.font = "800 44px system-ui, sans-serif";
+    ctx.fillText("CHE EROE SEI?", 540, 830);
+    ctx.fillStyle = "#ffffff"; ctx.font = "900 92px system-ui, sans-serif";
+    const name = c.alias || c.name;
+    ctx.fillText(name.length > 18 ? name.slice(0, 18) : name, 540, 950);
+    ctx.font = "600 40px system-ui, sans-serif"; ctx.fillStyle = "#e8e4f5";
+    ctx.fillText(c.name, 540, 1020);
+    ctx.font = "700 36px system-ui, sans-serif"; ctx.fillStyle = "#f2b705";
+    ctx.fillText("UNIVERSO MARVEL · FILM & SERIE", 540, 1220);
+    ctx.font = "500 30px system-ui, sans-serif"; ctx.fillStyle = "#b8b4c8";
+    ctx.fillText("Illustrazione originale · progetto fan non ufficiale", 540, 1270);
+    const blob = await new Promise(res => canvas.toBlob(res, "image/png"));
+    if (!blob) throw new Error("canvas");
+    const file = new File([blob], "il-mio-eroe.png", { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: "Che eroe sei?", text: `Il mio eroe è ${name}!` });
+      if (msg) msg.textContent = "Carta condivisa. Per salvarla in Foto, nel menu scegli «Salva immagine».";
+    } else {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "il-mio-eroe.png";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      if (msg) msg.textContent = "Carta scaricata: su iPhone la trovi nell'app File, in Download.";
+    }
+  } catch (e) {
+    if (e && e.name === "AbortError") { if (msg) msg.textContent = "Condivisione annullata: la carta è ancora qui, riprova quando vuoi."; return; }
+    if (msg) msg.textContent = "Non riesco a creare la carta su questo dispositivo. Puoi fare uno screenshot del risultato.";
+  }
+}
+
+function initPhase2() {
+  renderDaily();
+  renderBadges();
+  renderCompare();
+  renderHeroQuiz();
+  applyTv();
+  $("#tvToggle")?.addEventListener("click", () => {
+    tvMode = !tvMode;
+    try { localStorage.setItem("um-tv", tvMode ? "1" : "0"); } catch {}
+    applyTv();
+  });
 }

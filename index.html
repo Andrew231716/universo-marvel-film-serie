@@ -30,10 +30,13 @@
     <button data-nav="percorsi">Percorsi</button>
     <button data-nav="planner">Maratona</button>
     <button data-nav="quiz">Quiz</button>
+    <button data-nav="traguardi">Traguardi</button>
+    <button data-nav="confronto">Confronto</button>
     <button data-nav="altri">Altri universi</button>
   </nav>
   <div class="top-actions">
     <button id="searchBtn" class="icon-btn" aria-label="Cerca titoli e personaggi">⌕ <span>Cerca</span></button>
+    <button id="tvToggle" class="icon-btn" aria-pressed="false" title="Testi grandi e navigazione semplice, da divano">📺 <span>TV</span></button>
     <label class="top-select">Spoiler
       <select id="spoilerLevel" aria-label="Livello spoiler">
         <option value="nessuno">Nessuno</option>
@@ -73,12 +76,18 @@
     </div>
 
     <div id="continueBox" class="continue-box" aria-live="polite"></div>
+    <div id="dailyBox" class="daily-box" aria-live="polite"></div>
 
     <div class="tools-row">
       <article class="tool-card tool-planner">
         <h3>Planner maratona</h3>
         <p>Hai una sera o un weekend? Dimmi quanto tempo hai: ti preparo la lista giusta di titoli non ancora visti.</p>
         <button class="btn btn-red btn-small" data-nav="planner">Prepara la maratona</button>
+      </article>
+      <article class="tool-card tool-heroquiz">
+        <h3>Che eroe sei?</h3>
+        <p>8 domande sulla tua personalità: scopri l'eroe che ti somiglia e salva la tua carta.</p>
+        <button class="btn btn-red btn-small" data-nav="quiz">Scopri il tuo eroe</button>
       </article>
       <article class="tool-card tool-quiz">
         <h3>Quanto conosci l'MCU?</h3>
@@ -241,7 +250,21 @@
   <!-- QUIZ -->
   <section id="view-quiz" class="view" hidden>
     <div class="section-head big art-eroi"><h2>Quanto conosci l'MCU?</h2><p>10 domande su personaggi, fasi, ordine e collegamenti dei film e delle serie. Feedback immediato, niente spoiler pesanti. Il tuo miglior punteggio resta salvato su questo dispositivo.</p></div>
+    <div id="heroQuizBox" class="quiz-box hero-quiz"></div>
+    <div class="section-head"><h2>Quiz di conoscenza</h2></div>
     <div id="quizBox" class="quiz-box"></div>
+  </section>
+
+  <!-- TRAGUARDI -->
+  <section id="view-traguardi" class="view" hidden>
+    <div class="section-head big art-eroi"><h2>Traguardi</h2><p>Badge che si sbloccano guardando film e serie, completando fasi e giocando ai quiz. Restano salvati su questo dispositivo.</p></div>
+    <div id="badgeBox" aria-live="polite"></div>
+  </section>
+
+  <!-- CONFRONTO ORDINI -->
+  <section id="view-confronto" class="view" hidden>
+    <div class="section-head big art-timeline"><h2>Confronto ordini</h2><p>A sinistra l'<strong>ordine di uscita</strong>, a destra l'<strong>ordine cronologico</strong> della storia. Le righe evidenziate sono i titoli che cambiano molto posizione.</p></div>
+    <div id="compareBox"></div>
   </section>
 
   <!-- ALTRI UNIVERSI -->
@@ -254,7 +277,7 @@
 <footer>
   <div class="footer-logo"><img data-raster="assets/logo.webp.b64" alt="" loading="lazy" width="512" height="512"><div class="hero-wordmark"><span>UNIVERSO <strong>MARVEL</strong></span><small>FILM &amp; SERIE</small></div></div>
   <p><strong>Universo Marvel — Film &amp; Serie</strong> è un progetto fan non ufficiale, gratuito e senza pubblicità. Non è affiliato a Marvel, Disney o Sony. Tutti i nomi di personaggi e titoli appartengono ai rispettivi proprietari. Testi e illustrazioni dipinte di questa guida sono originali, creati per Andrea; nessun poster, logo, fotogramma o artwork ufficiale è utilizzato.</p>
-  <p class="muted">Copertura: film MCU e serie Disney+ usciti fino a dicembre 2026, più i principali titoli Marvel di altri universi. I titoli futuri sono segnati “in arrivo” solo se annunciati con data. <span id="buildMarker">v5.1 · pacchetto consigliato: spoiler a livelli, filtri timeline, episodi segnabili, statistiche e testo regolabile</span></p>
+  <p class="muted">Copertura: film MCU e serie Disney+ usciti fino a dicembre 2026, più i principali titoli Marvel di altri universi. I titoli futuri sono segnati “in arrivo” solo se annunciati con data. <span id="buildMarker">v5.2 · pacchetto spettacolare: quiz Che eroe sei, traguardi, eroe del giorno, confronto ordini e modalità TV</span></p>
 </footer>
 
 <nav class="bottomnav" aria-label="Navigazione rapida">

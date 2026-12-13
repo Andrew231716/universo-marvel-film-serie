@@ -117,5 +117,5 @@
     };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
   }
-  window.UM_ART = { portrait, heroScene, cover, hasRasterPortrait: id => RASTER_PORTRAITS.has(id) };
+  window.UM_ART = { portrait, heroScene, cover, rasterUrl, hasRasterPortrait: id => RASTER_PORTRAITS.has(id) };
 })();
