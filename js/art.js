@@ -1,5 +1,5 @@
 "use strict";
-/* Illustrazioni RASTER originali generate per questa guida fan (v4.1).
+/* Illustrazioni RASTER originali generate per questa guida fan (v4.3).
    Nessun poster/fotogramma/logo ufficiale, nessun volto di attore.
    Ritratti dipinti in assets/portraits/<id>.webp;
    copertine e sfondi in assets/scenes/<tema>.webp. */
@@ -12,7 +12,7 @@
     "okoye","pepper-potts","happy-hogan","wong","valkyrie","maya-lopez",
     "john-walker","sylvie","mobius","cassie-lang","adam-warlock","sentry-bob",
     "simon-williams",
-    /* v4.1: eroi originali generici dipinti, ispirati ai ruoli (non artwork ufficiale) */
+    /* v4.3: eroi originali generici dipinti ad alta definizione, ispirati ai ruoli (non artwork ufficiale) */
     "tony-stark","steve-rogers","thor","bruce-banner","natasha-romanoff","clint-barton",
     "nick-fury","loki","peter-parker","stephen-strange","wanda-maximoff","vision",
     "sam-wilson","bucky-barnes","t-challa","shuri","carol-danvers","scott-lang",
@@ -36,13 +36,13 @@
   function portrait(c) {
     if (!c) return "";
     if (RASTER_PORTRAITS.has(c.id)) {
-      return `<img class="raster-img" data-raster="assets/portraits/${c.id}.webp.b64" alt="Illustrazione originale di ${esc(c.name)}" loading="lazy" decoding="async" width="420" height="420">`;
+      return `<img class="raster-img" data-raster="assets/portraits/${c.id}.webp.b64" alt="Illustrazione originale di ${esc(c.name)}" loading="lazy" decoding="async" width="640" height="640">`;
     }
     const scene = CHAR_SCENE[c.id] || "nebula";
-    return `<span class="raster-fallback"><img class="raster-img" data-raster="assets/scenes/${scene}.webp.b64" alt="" loading="lazy" decoding="async" width="720" height="360"><span class="raster-initials" aria-hidden="true">${esc(initials(c.name))}</span></span>`;
+    return `<span class="raster-fallback"><img class="raster-img" data-raster="assets/scenes/${scene}.webp.b64" alt="" loading="lazy" decoding="async" width="1152" height="576"><span class="raster-initials" aria-hidden="true">${esc(initials(c.name))}</span></span>`;
   }
   function heroScene() {
-    return `<img class="hero-raster" data-raster="assets/hero.webp.b64" data-raster-priority="1" alt="Illustrazione originale: eroi dipinti davanti a un portale cosmico sopra la citta" width="1600" height="900" fetchpriority="high">`;
+    return `<img class="hero-raster" data-raster="assets/hero.webp.b64" data-raster-priority="1" alt="Illustrazione originale: eroi dipinti davanti a un portale cosmico sopra la citta" width="1920" height="1080" fetchpriority="high">`;
   }
   const TITLE_SCENE = [
     [/thor|ragnarok|love-thunder/, "asgard"],
@@ -66,10 +66,10 @@
   function cover(t, lead, second) {
     const theme = sceneFor(t);
     const leadImg = lead && RASTER_PORTRAITS.has(lead.id)
-      ? `<img class="cover-lead" data-raster="assets/portraits/${lead.id}.webp.b64" alt="" loading="lazy" decoding="async" width="420" height="420">` : "";
+      ? `<img class="cover-lead" data-raster="assets/portraits/${lead.id}.webp.b64" alt="" loading="lazy" decoding="async" width="640" height="640">` : "";
     const secondImg = second && RASTER_PORTRAITS.has(second.id)
-      ? `<img class="cover-second" data-raster="assets/portraits/${second.id}.webp.b64" alt="" loading="lazy" decoding="async" width="420" height="420">` : "";
-    return `<span class="raster-cover"><img class="raster-img" data-raster="assets/scenes/${theme}.webp.b64" alt="Illustrazione originale per ${esc(t ? t.title : "")}" loading="lazy" decoding="async" width="720" height="360">${leadImg}${secondImg}</span>`;
+      ? `<img class="cover-second" data-raster="assets/portraits/${second.id}.webp.b64" alt="" loading="lazy" decoding="async" width="640" height="640">` : "";
+    return `<span class="raster-cover"><img class="raster-img" data-raster="assets/scenes/${theme}.webp.b64" alt="Illustrazione originale per ${esc(t ? t.title : "")}" loading="lazy" decoding="async" width="1152" height="576">${leadImg}${secondImg}</span>`;
   }
 
   /* Gli artwork WebP sono salvati in repo come testo base64 (.webp.b64):
