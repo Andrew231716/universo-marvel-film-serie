@@ -1066,3 +1066,29 @@ h1,h2,h3,p,li,.chip,.btn{overflow-wrap:break-word}
 .watch-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 12px;border-radius:12px;background:linear-gradient(150deg,#123a6e,#3d1160);border:1.5px solid var(--gold);color:#fff8e6;font-weight:900;text-align:center;text-decoration:none}
 .watch-link:hover,.watch-link:focus-visible{filter:brightness(1.25);text-decoration:underline}
 @media(max-width:520px){.watch-links{grid-template-columns:1fr}}
+
+/* ============ v7.4 · Pacchetto A correzioni rapide ============ */
+/* Chip a misura di dito e testi minimi leggibili */
+.chip{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;font-size:.88rem}
+.t-badge small{font-size:.72rem}
+.brand-text small{font-size:.72rem}
+.bottomnav button span{font-size:.75rem}
+@media (max-width:640px){.bottomnav button span{font-size:.72rem}}
+.splash small{font-size:.72rem}
+.footer-logo .hero-wordmark small,.hero-wordmark small{font-size:.72rem}
+/* Copertina: il protagonista sta davanti, il secondo non lo copre (Iron Man/Pepper) */
+.cover-lead{z-index:2}
+.cover-second{z-index:1}
+/* Atterraggio sezioni: titolo visibile sotto l'header */
+.view,.section-head{scroll-margin-top:76px}
+/* Filtro Personaggi: tutti i ruoli leggibili e toccabili, niente fila
+   scorrevole coperta dal pulsante Filtri (390px e 320px) */
+@media (max-width:640px){
+  #view-personaggi .toolbar{flex-wrap:wrap}
+  #roleFilter{flex:1 1 100%;flex-wrap:wrap;overflow-x:visible}
+  #roleFilter .seg{flex:1 1 30%;min-height:44px;padding:10px 6px;font-size:.88rem;text-align:center;white-space:nowrap}
+  #view-personaggi .toolbar-toggle{flex:1 1 100%}
+}
+@media (max-width:360px){
+  #roleFilter .seg{flex:1 1 45%;font-size:.86rem}
+}
