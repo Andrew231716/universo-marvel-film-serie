@@ -399,12 +399,12 @@ window.MARVEL_TITLES = [
    before:["wandavision","agatha-all-along"], after:["avengers-doomsday"], characters:["vision","wanda-maximoff","agatha-harkness"],
    postCredit:{has:false, importance:"Bassa", note:"Informazione non certa: controlla i titoli di coda."},
    spoiler:"Sinossi volutamente generica.", color:"#0e7490"},
-  {id:"avengers-doomsday", title:"Avengers: Doomsday", original:"Avengers: Doomsday", year:2026, type:"Film", phase:6, saga:"Saga del Multiverso", universe:"MCU", release:64, chrono:64, chronoLabel:"Approssimativo", approx:true, duration:"—", upcoming:true,
-   synopsis:"Il prossimo grande film degli Avengers, in arrivo il 18 dicembre 2026. La trama ufficiale non è ancora raccontata qui per non inventare dettagli.",
+  {id:"avengers-doomsday", title:"Avengers: Doomsday", original:"Avengers: Doomsday", year:2026, type:"Film", phase:6, saga:"Saga del Multiverso", universe:"MCU", release:64, chrono:64, chronoLabel:"Approssimativo", approx:true, duration:"—", upcoming:true, releaseDate:"2026-12-16",
+   synopsis:"Il prossimo grande film degli Avengers, al cinema in Italia dal 16 dicembre 2026. La trama ufficiale non è ancora raccontata qui per non inventare dettagli.",
    why:"È il grande appuntamento che chiude la Fase 6 e la Saga del Multiverso.",
    before:["fantastic-four-first-steps","thunderbolts","loki-s2"], after:[], characters:["reed-richards","sue-storm","thor","sam-wilson","shuri","loki"],
    postCredit:{has:false, importance:"Nessuna", note:"Film in arrivo: nessuna informazione sulle scene dopo i titoli di coda."},
-   spoiler:"In arrivo il 18 dicembre 2026.", color:"#14532d"},
+   spoiler:"Al cinema in Italia dal 16 dicembre 2026.", color:"#14532d"},
 
   // ===== Altri universi (fuori dalla timeline principale MCU) =====
   {id:"daredevil-netflix", title:"Daredevil (serie Netflix)", original:"Marvel's Daredevil", year:2015, type:"Serie", phase:0, saga:"Altri universi", universe:"Altri universi", group:"Defenders (serie Netflix)", orderNote:"Ordine consigliato Defenders: Daredevil S1 → Jessica Jones S1 → Daredevil S2 → Luke Cage S1 → Iron Fist S1 → The Defenders → poi le stagioni successive e The Punisher.", release:901, chrono:901, chronoLabel:"Fuori dalla timeline principale", approx:true, duration:"3 stagioni · 39 episodi",

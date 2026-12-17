@@ -10,6 +10,33 @@ const leadChars = t => (t.characters || []).map(id => charById.get(id)).filter(B
 const charById = new Map(CHARACTERS.map(c => [c.id, c]));
 const mcu = TITLES.filter(t => t.universe === "MCU");
 const altri = TITLES.filter(t => t.universe !== "MCU");
+/* v7.4 · Date di uscita: confronto per giorno di calendario locale,
+   niente mezzogiorno+arrotondamento (ieri diventava "esce oggi!").
+   Un titolo "in arrivo" smette da solo di esserlo il giorno dell'uscita
+   (releaseDate nei dati) ed entra in progressi e conteggi. */
+function dayDiff(dateStr, now = new Date()) {
+  const [y, m, d] = String(dateStr).split("-").map(Number);
+  const target = Date.UTC(y, m - 1, d);
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((target - today) / 86400000);
+}
+function releaseWhen(dateStr, now = new Date()) {
+  const days = dayDiff(dateStr, now);
+  if (days < -1) return `già uscito da ${-days} giorni`;
+  if (days === -1) return "uscito ieri";
+  if (days === 0) return "esce oggi!";
+  if (days === 1) return "esce domani!";
+  return `tra ${days} giorni`;
+}
+const isUpcoming = (t, now = new Date()) =>
+  !!t.upcoming && (!t.releaseDate || dayDiff(t.releaseDate, now) > 0);
+const upcomingMcu = () => mcu.filter(t => isUpcoming(t));
+const countsLabel = () => {
+  const guardabili = mcu.length - upcomingMcu().length, arrivo = upcomingMcu().length;
+  return arrivo
+    ? `${guardabili} titoli MCU guardabili + ${arrivo} in arrivo · ${TITLES.length} in totale con Altri universi`
+    : `${guardabili} titoli MCU guardabili · ${TITLES.length} in totale con Altri universi`;
+};
 
 const store = {
   get watched() { try { return new Set(JSON.parse(localStorage.getItem("um-watched") || "[]")); } catch { return new Set(); } },
@@ -79,7 +106,7 @@ function show(view) {
   document.body.classList.remove("header-hidden", "settings-open");
   $("#settingsPanel")?.classList.remove("open");
   $("#settingsBtn")?.setAttribute("aria-expanded", "false");
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.scrollTo({ top: 0, behavior: "auto" }); /* v7.4: atterraggio sul titolo sezione, niente scroll che oltrepassa */
   $("#main").focus({ preventScroll: true });
 }
 document.addEventListener("click", e => {
@@ -99,8 +126,10 @@ function renderHome() {
   });
   const films = mcu.filter(t => t.type === "Film").length;
   const series = mcu.filter(t => t.type !== "Film").length;
+  const arrivo = upcomingMcu().length;
   $("#heroStats").innerHTML = [
-    [mcu.length, "titoli MCU"], [films, "film"], [series, "serie e speciali"],
+    [mcu.length - arrivo, arrivo ? `titoli MCU guardabili (+${arrivo} in arrivo)` : "titoli MCU guardabili"],
+    [TITLES.length, "titoli in totale con Altri universi"], [films, "film MCU"], [series, "serie e speciali MCU"],
     [CHARACTERS.length, "personaggi"], [LINKS.length, "collegamenti"],
   ].map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
   const saga = (name, cls, desc, heroIds) => {
@@ -126,11 +155,11 @@ function metaChips(t) {
   if (t.phase) bits.push(`<span class="chip ${t.phase <= 3 ? "red" : "blue"}">Fase ${t.phase}</span>`);
   else bits.push(`<span class="chip gold">Altri universi</span>`);
   if (t.duration && t.duration !== "—") bits.push(`<span class="chip dark">${esc(t.duration)}</span>`);
-  if (t.upcoming) bits.push(`<span class="upcoming-tag">In arrivo</span>`);
+  if (isUpcoming(t)) bits.push(`<span class="upcoming-tag">In arrivo</span>`);
   return bits.join("");
 }
 function watchedBtn(t) {
-  if (t.upcoming) return "";
+  if (isUpcoming(t)) return "";
   const on = watched.has(t.id);
   return `<button class="watched-btn ${on ? "on" : ""}" data-watched="${t.id}" aria-pressed="${on}">${on ? "✓ Visto" : "Segna come visto"}</button>`;
 }
@@ -208,7 +237,7 @@ function renderTimeline() {
     (!minRating || (personal.ratings[t.id] || 0) >= minRating) &&
     (!q || norm(t.title + " " + (t.original || "")).includes(q)));
   updateTimelineFilterCount();
-  $("#timelineCount").textContent = `${list.length} titoli · ${order === "release" ? "ordine di uscita" : "ordine cronologico nella storia"}`;
+  $("#timelineCount").textContent = `${list.length} titoli mostrati · ${order === "release" ? "ordine di uscita" : "ordine cronologico nella storia"} · ${countsLabel()}`;
   $("#timelineList").innerHTML = list.map((t, i) => `
     <div class="t-item">
       <div class="t-badge" style="background:${esc(t.color || "#e62429")}">${i + 1}<small>${t.year}</small></div>
@@ -399,12 +428,12 @@ function renderPath() {
     </li>`).join("") || `<p class="muted">Nessun titolo in questo percorso.</p>`;
 }
 function updateProgress() {
-  const total = mcu.filter(t => !t.upcoming).length;
+  const total = mcu.filter(t => !isUpcoming(t)).length;
   const seen = mcu.filter(t => watched.has(t.id)).length;
   const pct = total ? Math.round(seen / total * 100) : 0;
-  $("#progressText").textContent = `${seen} di ${total} titoli MCU visti (${pct}%)`;
-  $("#progressSub").textContent = seen === 0 ? " — segna il primo titolo per iniziare!" :
-    pct === 100 ? " — hai visto tutto. Complimenti!" : " — continua così.";
+  $("#progressText").textContent = `${seen} di ${total} titoli MCU guardabili visti (${pct}%)`;
+  $("#progressSub").textContent = (seen === 0 ? " — segna il primo titolo per iniziare!" :
+    pct === 100 ? " — hai visto tutto. Complimenti!" : " — continua così.") + ` (${countsLabel()}.)`;
   $("#progressBar").style.width = pct + "%";
   $("#progressBarWrap").setAttribute("aria-valuenow", pct);
 }
@@ -428,7 +457,7 @@ function watchWhere(t) {
     return "Disney+ fino al 31 dicembre 2026 secondo le rilevazioni di dicembre 2026 (poi lascia il catalogo); anche su HBO Max e altri servizi. Verifica prima di iniziare la maratona.";
   if (t.id === "spider-man-sony-classici") return "Trilogia Raimi: Prime Video e HBO Max. The Amazing Spider-Man 1-2: Disney+ (fino al 31/12/2026 secondo le rilevazioni) e HBO Max.";
   if (t.id === "venom-sony") return "Primo film su più servizi (Disney+, Netflix, Prime Video secondo le rilevazioni); i seguiti spesso solo a noleggio. Verifica nel catalogo.";
-  if (t.universe === "MCU") return "Disney+ (casa ufficiale dei film e delle serie Marvel Studios in Italia). Cerca il titolo nell'app Disney+.";
+  if (t.universe === "MCU") return "Disney+ (casa ufficiale dei film e delle serie Marvel Studios in Italia).";
   return "Disney+ per la maggior parte dei titoli Marvel fuori MCU (serie Netflix/Defenders, Agents of S.H.I.E.L.D., X-Men). Verifica nel catalogo italiano.";
 }
 
@@ -520,9 +549,16 @@ function watchLinks(t) {
 }
 function watchLinksHtml(t) {
   const links = watchLinks(t);
+  const exactDisney = !!DISNEY_EXACT[t.id];
+  const manualDisney = links.some(l => l.label.includes("cerca il titolo"));
+  const note = exactDisney
+    ? "Il pulsante Disney+ apre direttamente la pagina di questo titolo: se hai l'app sul telefono si apre l'app, altrimenti il sito."
+    : manualDisney
+      ? "Il pulsante Disney+ apre Disney+: cerca il titolo nell'app. Se hai l'app sul telefono si apre direttamente, altrimenti si apre il sito."
+      : "Se hai l'app del servizio sul telefono, il pulsante la apre direttamente; altrimenti si apre il sito.";
   return `<div class="watch-links" aria-label="Guarda legalmente ${esc(t.title)}">${links.map(l =>
     `<a class="watch-link" href="${l.url}" target="_blank" rel="noopener noreferrer" aria-label="${esc(l.label)}: ${esc(t.title)} (si apre in una nuova scheda)">${esc(l.label)} ↗</a>`).join("")}</div>
-    <p class="muted small">Se hai l'app del servizio sul telefono, il pulsante la apre direttamente; altrimenti si apre il sito. La disponibilità può cambiare: JustWatch ti mostra dove è disponibile in Italia.</p>`;
+    <p class="muted small">${note} La disponibilità può cambiare: JustWatch ti mostra dove è disponibile in Italia.</p>`;
 }
 
 /* ---------- Dettagli (modal) ---------- */
@@ -580,6 +616,10 @@ function openTitle(id) {
     <h2 id="modalTitle" class="modal-title">${esc(t.title)}</h2>
     ${t.original && norm(t.original) !== norm(t.title) ? `<div class="orig muted">${esc(t.original)}</div>` : ""}
     <div class="meta">${metaChips(t)}<span class="chip dark">${esc(t.saga)}</span></div>
+    <div class="detail-box where-box"><h4>📺 Dove guardarlo in Italia</h4>
+      <p>${esc(watchWhere(t))}</p>
+      ${watchLinksHtml(t)}
+      <p class="muted small">Disponibilità verificata il 13 dicembre 2026: i cataloghi streaming cambiano spesso, controlla sempre nell'app del servizio prima di guardarlo.</p></div>
     <p class="lead-sm">${esc(synopsisText(t))}</p>
     <p class="why"><strong>Perché è importante:</strong> ${esc(whyText(t))}</p>
     ${recapHtml(t)}
@@ -588,10 +628,6 @@ function openTitle(id) {
     <div class="card-foot">${watchedBtn(t)}</div>
     ${personalTitleHtml(t)}
     ${t.orderNote ? `<div class="detail-box"><h4>🧭 Ordine consigliato in questo gruppo</h4><p>${esc(t.orderNote)}</p></div>` : ""}
-    <div class="detail-box where-box"><h4>📺 Dove guardarlo in Italia</h4>
-      <p>${esc(watchWhere(t))}</p>
-      ${watchLinksHtml(t)}
-      <p class="muted small">Disponibilità verificata il 13 dicembre 2026: i cataloghi streaming cambiano spesso, controlla sempre nell'app del servizio prima di guardarlo.</p></div>
     ${episodesHtml(t)}
     <div class="detail-grid">
       <div class="detail-box"><h4>Guarda prima</h4>${miniTitleButtons(t.before)}</div>
@@ -850,11 +886,11 @@ function fmtDuration(min) {
   const days = Math.floor(h / 24);
   return `circa ${days} giorni di visione (${h} ore)`;
 }
-const watchableMcu = () => mcu.filter(t => !t.upcoming);
+const watchableMcu = () => mcu.filter(t => !isUpcoming(t));
 function orderedTitles(mode) {
   if (mode === "cronologico") return [...watchableMcu()].sort((a, b) => a.chrono - b.chrono);
-  if (mode === "essenziale") return ESSENTIAL.map(id => byId.get(id)).filter(t => t && !t.upcoming);
-  if (mode === "personaggio") return pathTitles().filter(t => !t.upcoming);
+  if (mode === "essenziale") return ESSENTIAL.map(id => byId.get(id)).filter(t => t && !isUpcoming(t));
+  if (mode === "personaggio") return pathTitles().filter(t => !isUpcoming(t));
   return [...watchableMcu()].sort((a, b) => a.release - b.release);
 }
 
@@ -886,7 +922,7 @@ function renderContinue() {
       <div class="meta">${metaChips(next)}</div>
       <p>${esc(next.why)}</p>
       <div class="progress-bar" role="progressbar" aria-label="Progresso MCU" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><div style="width:${pct}%"></div></div>
-      <p class="muted small">${seen} di ${total} titoli MCU visti (${pct}%) · tempo stimato per finire tutto: <strong>${fmtDuration(remaining)}</strong> <span class="muted">(serie stimate a ~45 min/episodio)</span></p>
+      <p class="muted small">${seen} di ${total} titoli MCU guardabili visti (${pct}%) · tempo stimato per finire tutto: <strong>${fmtDuration(remaining)}</strong> <span class="muted">(serie stimate a ~45 min/episodio)</span></p>
       <div class="hero-cta">
         <button class="btn btn-red" data-open-title="${next.id}">Apri la scheda</button>
         ${watchedBtn(next)}
@@ -915,7 +951,7 @@ const RECAP_CURATED = {
   "wandavision": ["Wanda e Visione sono una coppia molto particolare, tra magia e tecnologia.", "La serie parte come una vecchia sitcom: è voluto, il mistero si svela piano.", "È la prima serie Disney+ dell'MCU: apre la Fase 4."],
   "loki-s1": ["Loki è il Dio dell'Inganno, fratello adottivo di Thor.", "Qui scopri che esiste chi controlla le linee del tempo: la TVA.", "È la serie chiave per capire il multiverso."],
   "no-way-home": ["Peter Parker è Spider-Man e la sua identità segreta è in pericolo.", "Doctor Strange può aiutare con la magia… ma la magia ha conseguenze.", "Collega i film Spider-Man di universi diversi: guarda la sezione Altri universi se vuoi il contesto."],
-  "avengers-doomsday": ["È il grande film evento in arrivo della Saga del Multiverso.", "Prima di vederlo, recupera i Fantastici Quattro e le serie sul multiverso (Loki in testa).", "La data è annunciata: la scheda si aggiornerà quando uscirà."],
+  "avengers-doomsday": ["È il grande film evento della Saga del Multiverso.", "Prima di vederlo, recupera i Fantastici Quattro e le serie sul multiverso (Loki in testa).", "Al cinema in Italia dal 16 dicembre 2026; in streaming arriverà dopo."],
 };
 const LINK_GENERIC = {
   "Gemma": "Una Gemma dell'Infinito vista prima torna importante qui.",
@@ -1348,7 +1384,7 @@ function tonightPick() {
   const type = $("#tonightType")?.value || "";
   const includeRewatch = $("#tonightRewatch")?.checked;
   const words = MOOD_WORDS[mood] || [];
-  const scored = TITLES.filter(t => !t.upcoming)
+  const scored = TITLES.filter(t => !isUpcoming(t))
     .filter(t => !type || t.type === type || (type === "Serie" && t.type === "Animazione"))
     .filter(t => includeRewatch || !watched.has(t.id))
     .map(t => {
@@ -1384,7 +1420,7 @@ function tonightPick() {
 async function shareProgressCard() {
   const msg = $("#progressCardMsg");
   try {
-    const total = mcu.filter(t => !t.upcoming).length;
+    const total = mcu.filter(t => !isUpcoming(t)).length;
     const seen = mcu.filter(t => watched.has(t.id)).length;
     const pct = total ? Math.round(seen / total * 100) : 0;
     const badges = lsGet("um-badges", []);
@@ -1404,7 +1440,7 @@ async function shareProgressCard() {
     ctx.fillStyle = "#f2b705"; ctx.font = "800 44px system-ui, sans-serif"; ctx.fillText("IL MIO VIAGGIO MARVEL", 540, 590);
     ctx.fillStyle = "#fff"; ctx.font = "900 150px system-ui, sans-serif"; ctx.fillText(pct + "%", 540, 760);
     ctx.font = "600 42px system-ui, sans-serif"; ctx.fillStyle = "#e8e4f5";
-    ctx.fillText(`${seen} di ${total} titoli MCU visti`, 540, 840);
+    ctx.fillText(`${seen} di ${total} titoli MCU guardabili visti`, 540, 840);
     ctx.fillText(`${badges.length} traguardi · ${personal.favTitles.length} preferiti`, 540, 910);
     if (hero) ctx.fillText(`Il mio eroe: ${hero.alias || hero.name}`, 540, 980);
     ctx.fillStyle = "#f2b705"; ctx.font = "700 36px system-ui, sans-serif";
@@ -1544,8 +1580,23 @@ function applyBackup(d) {
 }
 function initBackup() {
   const msg = $("#backupMsg");
-  $("#exportBtn")?.addEventListener("click", () => {
+  $("#exportBtn")?.addEventListener("click", async () => {
     const blob = new Blob([JSON.stringify(backupData(), null, 2)], { type: "application/json" });
+    const file = new File([blob], "universo-marvel-backup.json", { type: "application/json" });
+    /* v7.4: su iPhone foglio di condivisione (Salva in File, email, cloud);
+       altrimenti download dicendo dove finisce il file. */
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: "Backup Universo Marvel" });
+        if (msg) msg.textContent = "Backup condiviso: conservalo dove vuoi (File, email a te stesso, cloud).";
+        return;
+      } catch (e) {
+        if (e && e.name === "AbortError") {
+          if (msg) msg.textContent = "Condivisione annullata: il backup non è stato salvato. Riprova quando vuoi.";
+          return;
+        }
+      }
+    }
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -1554,7 +1605,7 @@ function initBackup() {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    if (msg) msg.textContent = "Backup scaricato: conservalo dove vuoi (file, email a te stesso, cloud).";
+    if (msg) msg.textContent = "Backup scaricato: su iPhone lo trovi nell'app File, in Download. Conservalo dove vuoi (file, email a te stesso, cloud).";
   });
   $("#importFile")?.addEventListener("change", async e => {
     const file = e.target.files?.[0];
@@ -2020,10 +2071,8 @@ function icsFor(u) {
 function renderUpcoming() {
   const box = $("#upcomingList");
   if (!box) return;
-  const today = new Date(); today.setHours(0, 0, 0, 0);
   box.innerHTML = UPCOMING.map((u, i) => {
-    const days = Math.round((new Date(u.date + "T12:00:00") - today) / 86400000);
-    const when = days < 0 ? "già uscito" : days === 0 ? "esce oggi!" : days === 1 ? "esce domani!" : `tra ${days} giorni`;
+    const when = releaseWhen(u.date);
     return `<article class="upcoming-card">
       <div class="upcoming-date"><strong>${esc(u.label)}</strong><span class="muted small">${when}</span></div>
       <div class="upcoming-body">
@@ -2048,9 +2097,8 @@ function checkReleaseReminder() {
   try {
     if (localStorage.getItem("um-notify") !== "1") return;
     if (!("Notification" in window) || Notification.permission !== "granted") return;
-    const today = new Date(); today.setHours(0, 0, 0, 0);
     const soon = UPCOMING.find(u => {
-      const days = Math.round((new Date(u.date + "T12:00:00") - today) / 86400000);
+      const days = dayDiff(u.date);
       return days >= 0 && days <= 7;
     });
     if (!soon) return;
