@@ -1092,3 +1092,14 @@ h1,h2,h3,p,li,.chip,.btn{overflow-wrap:break-word}
 @media (max-width:360px){
   #roleFilter .seg{flex:1 1 45%;font-size:.86rem}
 }
+
+/* v7.5 Pacchetto B: fluidità — blocchi, schede fuori schermo non disegnate */
+.more-box{display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 0 30px}
+.more-count{margin:0;font-weight:700}
+.more-btn{min-height:52px;min-width:min(320px,90vw);font-size:1.05rem}
+#timelineMore .more-count,#charMore .more-count,#linkMore .more-count,#pathMore .more-count,#altriMore .more-count{text-align:center;padding:14px 0}
+.title-card,.char-card,.link-card,.path-list li,.phase-block,.badge-card{
+  content-visibility:auto;contain-intrinsic-size:auto 340px}
+.char-card{contain-intrinsic-size:auto 420px}
+.path-list li{contain-intrinsic-size:auto 130px}
+.reveal-flash{outline:3px solid var(--gold)!important;outline-offset:3px;transition:outline-color .3s}

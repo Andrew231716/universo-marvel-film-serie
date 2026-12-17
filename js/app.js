@@ -86,6 +86,92 @@ const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const norm = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
+/* ---------- v7.5 Pacchetto B: fluidità ----------
+   Liste a blocchi con «Mostra altri» e sezioni renderizzate solo
+   quando vengono aperte la prima volta (prima: 850 immagini e
+   7.733 nodi nel DOM già all'avvio, tutte le 14 sezioni insieme). */
+const PAGE_SIZE = { timeline: 12, personaggi: 24, collegamenti: 20, percorsi: 20, altri: 12 };
+const shownCount = { ...PAGE_SIZE };
+const pendingReveal = {}; /* chiave lista -> selettore elemento da evidenziare */
+const renderedViews = new Set();
+const pageSlice = (key, list) => list.slice(0, shownCount[key]);
+function resetPage(key) { shownCount[key] = PAGE_SIZE[key]; }
+function expandToIndex(key, index) {
+  if (index >= shownCount[key])
+    shownCount[key] = Math.ceil((index + 1) / PAGE_SIZE[key]) * PAGE_SIZE[key];
+}
+function moreHtml(key, total) {
+  if (!total) return "";
+  const shown = Math.min(shownCount[key], total);
+  if (shown >= total)
+    return `<p class="more-count muted">Mostrati ${total} di ${total}</p>`;
+  return `<div class="more-box"><p class="more-count muted" aria-live="polite">Mostrati ${shown} di ${total}</p>` +
+    `<button class="btn btn-red more-btn" type="button" data-more="${key}">Mostra altri</button></div>`;
+}
+function applyPendingReveal(key) {
+  const sel = pendingReveal[key];
+  if (!sel) return;
+  delete pendingReveal[key];
+  const el = document.querySelector(sel);
+  if (el) {
+    el.classList.add("reveal-flash");
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => el.classList.remove("reveal-flash"), 2600);
+  }
+}
+/* Ricerca/scheda che punta a un elemento oltre il primo blocco:
+   la lista si espande fino a lui e lo evidenzia quando la apri. */
+function revealTitleInLists(id) {
+  const t = byId.get(id); if (!t) return;
+  if (t.universe === "MCU") {
+    const sorted = [...mcu].sort((a, b) => a[order] - b[order]);
+    expandToIndex("timeline", sorted.findIndex(x => x.id === id));
+    pendingReveal.timeline = `#timelineList [data-open-title="${id}"]`;
+    if (renderedViews.has("timeline")) {
+      renderTimeline();
+      if (!document.querySelector(pendingReveal.timeline)) {
+        /* un filtro attivo lo nasconderebbe: lo azzero per farlo trovare */
+        ["filterPhase","filterType","filterDuration","filterCharacter","filterMinRating"].forEach(i => { const el = $("#"+i); if (el) el.value = ""; });
+        ["filterUnwatched","filterPostCredit","filterFavorites"].forEach(i => { const el = $("#"+i); if (el) el.checked = false; });
+        const fs = $("#filterSearch"); if (fs) fs.value = "";
+        renderTimeline();
+      }
+    }
+    const path = pathTitles();
+    const pi = path.findIndex(x => x.id === id);
+    if (pi >= 0) { expandToIndex("percorsi", pi); pendingReveal.percorsi = `#pathList [data-open-title="${id}"]`; ifRendered("percorsi", renderPath); }
+  } else {
+    const sorted = [...altri].sort((a, b) => a.release - b.release);
+    expandToIndex("altri", sorted.findIndex(x => x.id === id));
+    pendingReveal.altri = `#altriList [data-open-title="${id}"]`;
+    ifRendered("altri", renderAltri);
+  }
+}
+function revealCharInList(id) {
+  expandToIndex("personaggi", CHARACTERS.findIndex(c => c.id === id));
+  pendingReveal.personaggi = `#charGrid [data-open-char="${id}"]`;
+  if (renderedViews.has("personaggi")) {
+    renderCharacters();
+    if (!document.querySelector(pendingReveal.personaggi)) {
+      roleFilter = "";
+      $$("#roleFilter .seg").forEach(x => x.classList.toggle("active", !x.dataset.role));
+      const g = $("#groupFilter"); if (g) g.value = "";
+      const cs = $("#charSearch"); if (cs) cs.value = "";
+      renderCharacters();
+    }
+  }
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-more]");
+  if (!b) return;
+  const key = b.dataset.more;
+  shownCount[key] += PAGE_SIZE[key];
+  ({ timeline: renderTimeline, personaggi: renderCharacters, collegamenti: renderLinkList,
+     percorsi: renderPath, altri: renderAltri })[key]?.();
+  const next = document.querySelector(`[data-more="${key}"]`);
+  (next || document.querySelector(`#view-${key} .more-count`))?.focus?.({ preventScroll: true });
+});
+
 const synopsisText = t => spoilerNone() ? "Sinossi nascosta (spoiler: Nessuno). Alzala a Leggeri da ⚙ Impostazioni per leggerla." : t.synopsis;
 const whyText = t => spoilerNone() ? "Importanza nella saga nascosta a questo livello spoiler." : t.why;
 const powersText = c => spoilerNone() ? "Poteri e abilità nascosti (spoiler: Nessuno)." : c.powers;
@@ -101,6 +187,7 @@ function show(view) {
     setTimeout(() => document.body.classList.remove("portal"), 650);
   }
   document.body.dataset.view = view;
+  ensureView(view);
   $$(".view").forEach(v => v.hidden = v.id !== "view-" + view);
   $$("[data-nav]").forEach(b => { const on = b.dataset.nav === view; b.classList.toggle("active", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   document.body.classList.remove("header-hidden", "settings-open");
@@ -108,12 +195,35 @@ function show(view) {
   $("#settingsBtn")?.setAttribute("aria-expanded", "false");
   window.scrollTo({ top: 0, behavior: "auto" }); /* v7.4: atterraggio sul titolo sezione, niente scroll che oltrepassa */
   $("#main").focus({ preventScroll: true });
+  const revealKey = { timeline: "timeline", personaggi: "personaggi", collegamenti: "collegamenti", percorsi: "percorsi", altri: "altri" }[view];
+  if (revealKey && pendingReveal[revealKey]) requestAnimationFrame(() => applyPendingReveal(revealKey));
 }
+/* Ogni sezione si renderizza la prima volta che viene aperta:
+   all'avvio esiste solo la Home, non tutte e 14 le sezioni. */
+function ensureView(view) {
+  if (renderedViews.has(view)) return;
+  renderedViews.add(view);
+  ({
+    timeline: () => renderTimeline(),
+    personaggi: () => renderCharacters(),
+    collegamenti: () => { renderGraph(); renderLinkList(); },
+    fasi: () => renderPhases(),
+    percorsi: () => { syncPathTabs(); renderPath(); updateProgress(); renderStats(); renderCustomChars(); renderCustomResult(); },
+    "mia-lista": () => renderMyList(),
+    planner: () => renderPlannerSaved(),
+    quiz: () => { renderHeroQuiz(); renderQuiz(); },
+    traguardi: () => renderBadges(),
+    confronto: () => renderCompare(),
+    altri: () => renderAltri(),
+    uscite: () => renderUpcoming(),
+  })[view]?.();
+}
+const ifRendered = (view, fn) => { if (renderedViews.has(view)) fn(); };
 document.addEventListener("click", e => {
   const nav = e.target.closest("[data-nav]");
   if (nav) { show(nav.dataset.nav); return; }
   const p = e.target.closest("[data-path]");
-  if (p) { currentPath = p.dataset.path; syncPathTabs(); renderPath(); show("percorsi"); }
+  if (p) { currentPath = p.dataset.path; resetPage("percorsi"); syncPathTabs(); ifRendered("percorsi", renderPath); show("percorsi"); }
 });
 
 /* ---------- Home ---------- */
@@ -211,7 +321,12 @@ document.addEventListener("keydown", e => {
   }
   if (e.key === "Escape") { closeModal(); $("#searchOverlay").hidden = true; }
 });
-function refreshWatchedUI() { renderTimeline(); renderPath(); renderPhases(); renderAltri(); updateProgress(); renderContinue(); renderPlannerSaved(); renderStats(); renderBadges(); renderMyList(); }
+function refreshWatchedUI() {
+  ifRendered("timeline", renderTimeline); ifRendered("percorsi", () => { renderPath(); updateProgress(); renderStats(); });
+  ifRendered("fasi", renderPhases); ifRendered("altri", renderAltri);
+  renderContinue(); ifRendered("planner", () => renderPlannerSaved());
+  renderBadges(); ifRendered("mia-lista", renderMyList);
+}
 
 /* ---------- Timeline ---------- */
 function renderTimeline() {
@@ -237,21 +352,23 @@ function renderTimeline() {
     (!minRating || (personal.ratings[t.id] || 0) >= minRating) &&
     (!q || norm(t.title + " " + (t.original || "")).includes(q)));
   updateTimelineFilterCount();
-  $("#timelineCount").textContent = `${list.length} titoli mostrati · ${order === "release" ? "ordine di uscita" : "ordine cronologico nella storia"} · ${countsLabel()}`;
-  $("#timelineList").innerHTML = list.map((t, i) => `
+  $("#timelineCount").textContent = `${list.length} titoli · ${order === "release" ? "ordine di uscita" : "ordine cronologico nella storia"} · ${countsLabel()}`;
+  $("#timelineList").innerHTML = pageSlice("timeline", list).map((t, i) => `
     <div class="t-item">
       <div class="t-badge" style="background:${esc(t.color || "#e62429")}">${i + 1}<small>${t.year}</small></div>
       ${titleCard(t, order === "release" ? `Uscita n. ${t.release}` : `Nella storia: ${t.chronoLabel || ""}`)}
     </div>`).join("") || `<p class="muted">Nessun titolo con questi filtri. Tocca «Azzera filtri» per ripartire.</p>`;
+  $("#timelineMore").innerHTML = moreHtml("timeline", list.length);
 }
 function setOrder(o) {
   order = o;
+  resetPage("timeline");
   try { localStorage.setItem("um-order", o); } catch {}
   $("#orderRelease").classList.toggle("active", o === "release");
   $("#orderChrono").classList.toggle("active", o === "chrono");
   $("#orderRelease").setAttribute("aria-selected", o === "release");
   $("#orderChrono").setAttribute("aria-selected", o === "chrono");
-  renderTimeline();
+  ifRendered("timeline", renderTimeline);
 }
 
 /* ---------- Personaggi ---------- */
@@ -274,7 +391,8 @@ function renderCharacters() {
     (!roleFilter || c.role === roleFilter) && (!group || c.group === group) &&
     (!q || norm(c.name + " " + (c.alias || "") + " " + c.group).includes(q)));
   $("#charCount").textContent = `${list.length} personaggi`;
-  $("#charGrid").innerHTML = list.map(charCard).join("") || `<p class="muted">Nessun personaggio trovato.</p>`;
+  $("#charGrid").innerHTML = pageSlice("personaggi", list).map(charCard).join("") || `<p class="muted">Nessun personaggio trovato.</p>`;
+  $("#charMore").innerHTML = moreHtml("personaggi", list.length);
 }
 
 /* ---------- Collegamenti ---------- */
@@ -336,7 +454,9 @@ function renderGraph() {
 }
 function selectGraphTitle(id) {
   selectedGraphTitle = id;
-  renderGraph();
+  const li = LINKS.findIndex(l => l.from === id || l.to === id);
+  if (li >= 0) expandToIndex("collegamenti", li);
+  renderGraph(); ifRendered("collegamenti", renderLinkList);
   const t = byId.get(id); if (!t) return;
   const { out, inn } = connectionsOf(id);
   const [glead, gsecond] = leadChars(t);
@@ -355,7 +475,7 @@ function renderLinkList() {
     return (!type || l.type === type) &&
       (!q || norm((a?.title || "") + " " + (b?.title || "") + " " + l.label + " " + l.explain).includes(q));
   });
-  $("#linkList").innerHTML = list.map(l => {
+  $("#linkList").innerHTML = pageSlice("collegamenti", list).map(l => {
     const a = byId.get(l.from), b = byId.get(l.to); if (!a || !b) return "";
     const [la] = leadChars(a), [lb] = leadChars(b);
     return `<article class="link-card">
@@ -364,6 +484,7 @@ function renderLinkList() {
       <p class="route"><button class="linklike" data-open-title="${a.id}">${esc(a.title)}</button><span class="arrow">→</span><button class="linklike" data-open-title="${b.id}">${esc(b.title)}</button></p>
       ${spoilerNone() ? `<p class="muted">Dettaglio nascosto (spoiler: Nessuno).</p>` : `<p><strong>${esc(l.label)}</strong></p>${spoilerOn ? `<p>${esc(l.explain)}</p>` : `<p class="muted">Spiegazione completa nascosta (spoiler: Leggeri).</p>`}`}</article>`;
   }).join("") || `<p class="muted">Nessun collegamento con questi filtri.</p>`;
+  $("#linkMore").innerHTML = moreHtml("collegamenti", list.length);
 }
 
 /* ---------- Fasi ---------- */
@@ -415,7 +536,7 @@ function syncPathTabs() {
 function renderPath() {
   $("#pathIntro").textContent = PATH_INFO[currentPath];
   const list = pathTitles();
-  $("#pathList").innerHTML = list.map((t, i) => `
+  $("#pathList").innerHTML = pageSlice("percorsi", list).map((t, i) => `
     <li class="${watched.has(t.id) ? "done" : ""}">
       <span class="path-num">${watched.has(t.id) ? "✓" : i + 1}</span>
       <span class="path-cover">${ART.cover(t, leadChars(t)[0])}</span>
@@ -426,6 +547,7 @@ function renderPath() {
       </div>
       ${watchedBtn(t)}
     </li>`).join("") || `<p class="muted">Nessun titolo in questo percorso.</p>`;
+  $("#pathMore").innerHTML = moreHtml("percorsi", list.length);
 }
 function updateProgress() {
   const total = mcu.filter(t => !isUpcoming(t)).length;
@@ -443,11 +565,15 @@ function renderAltri() {
   const list = [...altri].sort((a, b) => a.release - b.release);
   const count = $("#altriCount");
   if (count) count.textContent = `${list.length} voci fuori dalla timeline principale, divise per gruppo con l'ordine consigliato. Separate dall'MCU per non confonderti.`;
-  const groups = [...new Set(list.map(t => t.group || "Altri universi"))];
-  $("#altriList").innerHTML = groups.map(g => {
-    const items = list.filter(t => (t.group || "Altri universi") === g);
-    return `<h3 class="subhead altri-group" style="grid-column:1/-1">${esc(g)}</h3>` + items.map(t => titleCard(t)).join("");
+  const slice = pageSlice("altri", list);
+  let lastGroup = null;
+  $("#altriList").innerHTML = slice.map(t => {
+    const g = t.group || "Altri universi";
+    const head = g !== lastGroup ? `<h3 class="subhead altri-group" style="grid-column:1/-1">${esc(g)}</h3>` : "";
+    lastGroup = g;
+    return head + titleCard(t);
   }).join("");
+  $("#altriMore").innerHTML = moreHtml("altri", list.length);
 }
 function watchWhere(t) {
   if (t.where) return t.where;
@@ -573,6 +699,8 @@ function closeModal() {
   const wasOpen = !$("#modal").hidden;
   $("#modal").hidden = true; currentModalTitle = null; currentModalChar = null;
   if (wasOpen && lastFocus?.focus) lastFocus.focus({ preventScroll: true });
+  const key = { timeline: "timeline", personaggi: "personaggi", percorsi: "percorsi", altri: "altri" }[document.body.dataset.view];
+  if (wasOpen && key && pendingReveal[key]) requestAnimationFrame(() => applyPendingReveal(key));
 }
 $("#modalClose").addEventListener("click", closeModal);
 $("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
@@ -692,7 +820,7 @@ function openCharacter(id) {
     closeModal();
     currentPath = "personaggio";
     $("#pathCharacter").value = c.id;
-    syncPathTabs(); renderPath(); show("percorsi");
+    resetPage("percorsi"); syncPathTabs(); ifRendered("percorsi", renderPath); show("percorsi");
   });
 }
 
@@ -725,8 +853,8 @@ function renderSearch(q) {
     (where.length ? `<h4 class="muted">Dove guardare in Italia</h4>` + where.map(t =>
       titleHit(t, watchWhere(t))).join("") : "") +
     (!titles.length && !chars.length && !links.length && !postCredits.length && !where.length ? `<p class="muted">Nessun risultato per “${esc(q)}”. Prova con un titolo, un eroe, “post-credit” o “Disney+”.</p>` : "");
-  $$("#searchResults [data-search-title]").forEach(b => b.addEventListener("click", () => { $("#searchOverlay").hidden = true; openTitle(b.dataset.searchTitle); }));
-  $$("#searchResults [data-search-char]").forEach(b => b.addEventListener("click", () => { $("#searchOverlay").hidden = true; openCharacter(b.dataset.searchChar); }));
+  $$("#searchResults [data-search-title]").forEach(b => b.addEventListener("click", () => { $("#searchOverlay").hidden = true; revealTitleInLists(b.dataset.searchTitle); openTitle(b.dataset.searchTitle); }));
+  $$("#searchResults [data-search-char]").forEach(b => b.addEventListener("click", () => { $("#searchOverlay").hidden = true; revealCharInList(b.dataset.searchChar); openCharacter(b.dataset.searchChar); }));
 }
 
 
@@ -816,35 +944,35 @@ function init() {
     [...CHARACTERS].sort((x, y) => x.name.localeCompare(y.name, "it"))
       .map(c => `<option value="${c.id}">${esc(c.name)}${c.alias ? " · " + esc(c.alias) : ""}</option>`).join("");
   ["filterPhase", "filterType", "filterUnwatched", "filterDuration", "filterCharacter", "filterPostCredit", "filterFavorites", "filterMinRating"]
-    .forEach(id => $("#" + id).addEventListener("change", renderTimeline));
+    .forEach(id => $("#" + id).addEventListener("change", () => { resetPage("timeline"); renderTimeline(); }));
   $("#filterReset").addEventListener("click", () => {
     ["filterPhase", "filterType", "filterDuration", "filterCharacter", "filterMinRating"].forEach(id => $("#" + id).value = "");
     $("#filterSearch").value = ""; $("#filterUnwatched").checked = false; $("#filterPostCredit").checked = false; $("#filterFavorites").checked = false;
-    renderTimeline();
+    resetPage("timeline"); renderTimeline();
   });
-  $("#filterSearch").addEventListener("input", renderTimeline);
+  $("#filterSearch").addEventListener("input", () => { resetPage("timeline"); renderTimeline(); });
 
   const groups = [...new Set(CHARACTERS.map(c => c.group))].sort();
   $("#groupFilter").innerHTML = `<option value="">Tutti i gruppi</option>` + groups.map(g => `<option>${esc(g)}</option>`).join("");
-  $("#groupFilter").addEventListener("change", renderCharacters);
-  $("#charSearch").addEventListener("input", renderCharacters);
+  $("#groupFilter").addEventListener("change", () => { resetPage("personaggi"); renderCharacters(); });
+  $("#charSearch").addEventListener("input", () => { resetPage("personaggi"); renderCharacters(); });
   $$("#roleFilter .seg").forEach(b => b.addEventListener("click", () => {
     roleFilter = b.dataset.role;
     $$("#roleFilter .seg").forEach(x => x.classList.toggle("active", x === b));
-    renderCharacters();
+    resetPage("personaggi"); renderCharacters();
   }));
 
   const types = [...new Set(LINKS.map(l => l.type))];
   $("#linkTypeFilter").innerHTML = `<option value="">Tutti i tipi</option>` + types.map(t => `<option>${esc(t)}</option>`).join("");
-  $("#linkTypeFilter").addEventListener("change", renderLinkList);
-  $("#linkSearch").addEventListener("input", renderLinkList);
+  $("#linkTypeFilter").addEventListener("change", () => { resetPage("collegamenti"); renderLinkList(); });
+  $("#linkSearch").addEventListener("input", () => { resetPage("collegamenti"); renderLinkList(); });
 
   $("#pathCharacter").innerHTML = [...CHARACTERS].sort((a, b) => a.name.localeCompare(b.name, "it"))
     .map(c => `<option value="${c.id}">${esc(c.name)}${c.alias ? " · " + esc(c.alias) : ""}</option>`).join("");
   $$("#pathTabs .seg").forEach(b => b.addEventListener("click", () => {
-    currentPath = b.dataset.path; syncPathTabs(); renderPath();
+    currentPath = b.dataset.path; resetPage("percorsi"); syncPathTabs(); renderPath();
   }));
-  $("#pathCharacter").addEventListener("change", renderPath);
+  $("#pathCharacter").addEventListener("change", () => { resetPage("percorsi"); renderPath(); });
   $("#resetProgress").addEventListener("click", () => {
     if (confirm("Azzerare tutti i titoli segnati come visti e gli episodi? Preferiti, voti e note restano.")) {
       watched = new Set(); store.watched = watched; episodes = {}; saveEpisodes(); refreshWatchedUI();
@@ -852,9 +980,9 @@ function init() {
   });
 
   setOrder(order);
-  renderHome(); renderCharacters();
-  renderGraph(); renderLinkList(); renderPhases();
-  syncPathTabs(); renderPath(); renderAltri(); updateProgress();
+  renderedViews.add("home");
+  renderHome();
+  syncPathTabs();
   initFeatures();
   const wanted = new URLSearchParams(location.search).get("view");
   show(["home","timeline","personaggi","collegamenti","fasi","percorsi","mia-lista","planner","quiz","traguardi","confronto","altri","uscite","aiuto"].includes(wanted) ? wanted : "home");
@@ -938,7 +1066,7 @@ function renderContinue() {
     </div>`;
   $("#continuePath")?.addEventListener("change", e => {
     currentPath = e.target.value;
-    syncPathTabs(); renderPath(); renderContinue();
+    resetPage("percorsi"); syncPathTabs(); ifRendered("percorsi", renderPath); renderContinue();
   });
 }
 
@@ -1091,7 +1219,6 @@ function initPlanner() {
     hours.value = b.dataset.hours; sync(); generatePlan();
   }));
   $("#plannerGo").addEventListener("click", () => { sync(); generatePlan(); });
-  renderPlannerSaved();
 }
 
 /* ---------- 4. Quiz ---------- */
@@ -1291,7 +1418,8 @@ function personalTitleHtml(t) {
     <p id="personalMsg" class="muted small" aria-live="polite"></p></div>`;
 }
 function refreshPersonalUI(reopen) {
-  renderTimeline(); renderCharacters(); renderAltri(); renderMyList(); renderStats();
+  ifRendered("timeline", renderTimeline); ifRendered("personaggi", renderCharacters);
+  ifRendered("altri", renderAltri); ifRendered("mia-lista", renderMyList); ifRendered("percorsi", renderStats);
   if (reopen && currentModalTitle && !$("#modal").hidden) openTitle(currentModalTitle);
   if (reopen && currentModalChar && !$("#modal").hidden) openCharacter(currentModalChar);
 }
@@ -1322,7 +1450,7 @@ document.addEventListener("input", e => {
   if (e.target.id === "personalNote" && currentModalTitle) {
     const v = e.target.value;
     v.trim() ? personal.notes[currentModalTitle] = v.slice(0, 2000) : delete personal.notes[currentModalTitle];
-    savePersonal(); renderMyList();
+    savePersonal(); ifRendered("mia-lista", renderMyList);
     const m = $("#personalMsg"); if (m) m.textContent = "Nota salvata su questo dispositivo.";
   }
 });
@@ -1465,7 +1593,6 @@ async function shareProgressCard() {
   }
 }
 function initPersonal() {
-  renderMyList();
   $("#myListFilter")?.addEventListener("change", renderMyList);
   $("#myListSort")?.addEventListener("change", renderMyList);
   $("#tonightGo")?.addEventListener("click", tonightPick);
@@ -1567,7 +1694,7 @@ function applyBackup(d) {
   if (d.heroResult) lsSet("um-hero-result", d.heroResult);
   tvMode = !!d.tvMode;
   try { localStorage.setItem("um-tv", tvMode ? "1" : "0"); } catch {}
-  applyTv(); renderHeroQuiz(); renderBadges();
+  applyTv(); ifRendered("quiz", renderHeroQuiz); renderBadges();
   if (d.customPath) { customPrefs = d.customPath; lsSet("um-custom-path", customPrefs); initCustomPath(); }
   setSpoilerLevel(d.spoilerLevel || (d.spoiler ? "completi" : "leggeri"));
   if (d.quizBest != null) lsSet("um-quiz-best", d.quizBest);
@@ -1676,7 +1803,7 @@ function initOffline() {
       await reg.update();
       if (m) m.textContent = reg.waiting || reg.installing
         ? "Nuova versione trovata: tocca «Aggiorna ora» nell'avviso in basso."
-        : "Sei già all'ultima versione (v7.1).";
+        : "Sei già all'ultima versione (v7.5).";
     } catch { if (m) m.textContent = "Non riesco a controllare ora: riprova con la connessione attiva."; }
   });
   $("#updateDismiss")?.addEventListener("click", () => { $("#updateBanner").hidden = true; });
@@ -1690,8 +1817,10 @@ function setSpoilerLevel(v) {
   store.spoiler = spoilerOn;
   const sel = $("#spoilerLevel"); if (sel) sel.value = spoilerLevel;
   closeModal();
-  renderTimeline(); renderCharacters(); renderLinkList(); renderPath(); renderAltri(); renderContinue();
-  if (selectedGraphTitle) selectGraphTitle(selectedGraphTitle);
+  ifRendered("timeline", renderTimeline); ifRendered("personaggi", renderCharacters);
+  ifRendered("collegamenti", renderLinkList); ifRendered("percorsi", renderPath);
+  ifRendered("altri", renderAltri); renderHome(); renderContinue(); renderDaily();
+  if (selectedGraphTitle && renderedViews.has("collegamenti")) selectGraphTitle(selectedGraphTitle);
 }
 function watchedMinutes() {
   let total = 0;
@@ -1762,11 +1891,10 @@ document.addEventListener("click", e => {
 
 function initFeatures() {
   renderContinue();
+  renderDaily();
   initPlanner();
-  renderQuiz();
   initBackup();
   initOffline();
-  renderStats();
   initPhase2();
   initPhase3();
   initPersonal();
@@ -1846,7 +1974,7 @@ function renderBadges() {
   const prev = lsGet("um-badges", []);
   const fresh = unlocked.filter(id => !prev.includes(id));
   lsSet("um-badges", unlocked);
-  if (!box) return;
+  if (!box || !renderedViews.has("traguardi")) return;
   box.innerHTML = `
     <p class="lead-sm">Hai sbloccato <strong>${unlocked.length} di ${defs.length}</strong> traguardi.</p>
     ${fresh.length ? `<p class="badge-fresh">🎉 Nuovi traguardi sbloccati: ${fresh.map(id => esc(defs.find(b => b.id === id)?.name || id)).join(", ")}!</p>` : ""}
@@ -2032,10 +2160,7 @@ async function shareHeroCard(id) {
 }
 
 function initPhase2() {
-  renderDaily();
-  renderBadges();
-  renderCompare();
-  renderHeroQuiz();
+  renderBadges(); /* solo calcolo/sblocchi: il DOM si disegna aprendo Traguardi */
   applyTv();
   $("#tvToggle")?.addEventListener("click", () => {
     tvMode = !tvMode;
@@ -2232,8 +2357,6 @@ function initCustomPath() {
   hours.value = customPrefs.hours;
   $("#customOrder").value = customPrefs.order;
   $("#customSeries").checked = !!customPrefs.includeSeries;
-  renderCustomChars();
-  renderCustomResult();
   $("#customGo").addEventListener("click", () => {
     customPrefs.hours = Math.min(100, Math.max(0, +hours.value || 0));
     customPrefs.order = $("#customOrder").value;
@@ -2243,7 +2366,6 @@ function initCustomPath() {
   });
 }
 function initPhase3() {
-  renderUpcoming();
   initNotify();
   initCustomPath();
 }
