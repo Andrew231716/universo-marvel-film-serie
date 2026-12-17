@@ -104,18 +104,24 @@
   }
   const io = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
     entries.forEach(e => { if (e.isIntersecting) { hydrate(e.target); io.unobserve(e.target); } });
-  }, { rootMargin: "600px" }) : null;
+  }, { rootMargin: "200px" }) : null;
   function scanRaster(root) {
     (root || document).querySelectorAll("img[data-raster]").forEach(img => {
       if (img.dataset.rasterPriority || !io) hydrate(img); else io.observe(img);
     });
   }
   function loadSceneBackgrounds() {
-    ["portale","gemme","multiverso","asgard","wakanda","galassia","battaglia","magia","cosmico"].forEach(theme => {
+    /* v7.5: solo gli sfondi della Home subito; gli altri in pausa (idle),
+       così l'avvio non scarica nove scene dipinte in una volta. */
+    const load = themes => themes.forEach(theme => {
       rasterUrl(`assets/scenes/${theme}.webp.b64`).then(url => {
         if (url) document.documentElement.style.setProperty(`--bg-${theme}`, `url("${url}")`);
       });
     });
+    load(["portale", "cosmico"]);
+    const rest = () => load(["gemme","multiverso","asgard","wakanda","galassia","battaglia","magia"]);
+    if ("requestIdleCallback" in window) requestIdleCallback(rest, { timeout: 4000 });
+    else setTimeout(rest, 2500);
   }
   if (typeof document !== "undefined") {
     const start = () => {
