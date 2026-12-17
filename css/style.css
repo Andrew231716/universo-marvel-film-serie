@@ -1060,3 +1060,9 @@ h1,h2,h3,p,li,.chip,.btn{overflow-wrap:break-word}
   body.tv-mode .timeline-toolbar .seg{font-size:.68rem;padding:8px 2px}
   body.tv-mode .timeline-toolbar .toolbar-toggle{flex:0 0 84px;padding:8px 4px;font-size:.85rem}
 }
+
+/* v7.3 · pulsanti Guarda legali */
+.watch-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0 8px}
+.watch-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 12px;border-radius:12px;background:linear-gradient(150deg,#123a6e,#3d1160);border:1.5px solid var(--gold);color:#fff8e6;font-weight:900;text-align:center;text-decoration:none}
+.watch-link:hover,.watch-link:focus-visible{filter:brightness(1.25);text-decoration:underline}
+@media(max-width:520px){.watch-links{grid-template-columns:1fr}}

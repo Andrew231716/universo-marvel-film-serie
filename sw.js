@@ -2,15 +2,15 @@
 /* Universo Marvel — Film & Serie · service worker offline.
    A OGNI RILASCIO incrementare CACHE_VERSION, così le vecchie cache
    vengono eliminate e Andrea non resta bloccato su una versione vecchia. */
-const CACHE_VERSION = "um-v7.2-2026-12-13";
+const CACHE_VERSION = "um-v7.3-2026-12-17";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./css/style.css",
+  "./css/style.css?v=7.3",
   "./js/data-titles.js",
   "./js/data-people.js",
   "./js/art.js",
-  "./js/app.js",
+  "./js/app.js?v=7.3",
   "./manifest.webmanifest",
   "./404.html",
   "./icon.svg",

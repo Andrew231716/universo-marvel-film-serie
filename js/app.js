@@ -432,6 +432,99 @@ function watchWhere(t) {
   return "Disney+ per la maggior parte dei titoli Marvel fuori MCU (serie Netflix/Defenders, Agents of S.H.I.E.L.D., X-Men). Verifica nel catalogo italiano.";
 }
 
+/* v7.3 · Pulsanti "Guarda" legali: link HTTPS ufficiali (universal link iOS).
+   Se l'app del servizio è installata su iPhone, iOS la apre sul titolo;
+   altrimenti si apre il sito. Niente schemi custom che danno errore senza app.
+   ID Disney+ esatti da Wikidata (P7595/P7596/P13902), verificati 17/12/2026:
+   60 titoli su 90 vanno dritti alla pagina del titolo. Per gli altri il
+   pulsante Disney+ apre Disney+ e va cercato il titolo (nota in scheda). */
+const DISNEY_EXACT = {
+  "agatha-all-along": "https://www.disneyplus.com/it-it/series/wd/6Nf0RIVHbJnh",
+  "agent-carter": "https://www.disneyplus.com/it-it/series/wd/3rh3uclvsNsT",
+  "agents-of-shield": "https://www.disneyplus.com/it-it/series/wd/2UT4VQrwpVgi",
+  "ant-man-wasp": "https://www.disneyplus.com/it-it/movies/wd/5D7wkVHmlCKU",
+  "black-widow": "https://www.disneyplus.com/it-it/movies/wd/3VfTap90rwZC",
+  "brave-new-world": "https://www.disneyplus.com/it-it/browse/entity-3064ac7f-ef4d-4f89-b92f-b5524da92a72",
+  "cloak-dagger": "https://www.disneyplus.com/it-it/series/wd/4mUMHeti2YCc",
+  "daredevil-born-again-s1": "https://www.disneyplus.com/it-it/browse/entity-85e7a914-c8e6-41db-95df-c740dc2cf1b7",
+  "daredevil-born-again-s2": "https://www.disneyplus.com/it-it/browse/entity-85e7a914-c8e6-41db-95df-c740dc2cf1b7",
+  "daredevil-netflix": "https://www.disneyplus.com/it-it/series/wd/5jKSWL7ZMg50",
+  "deadpool-wolverine": "https://www.disneyplus.com/it-it/movies/wd/4TQTHo9Qto2m",
+  "defenders": "https://www.disneyplus.com/it-it/series/wd/1vLuQyD9nTYk",
+  "echo": "https://www.disneyplus.com/it-it/series/wd/4unBxmuv2B8B",
+  "endgame": "https://www.disneyplus.com/it-it/movies/wd/aRbVJUb2h2Rf",
+  "eyes-of-wakanda": "https://www.disneyplus.com/it-it/browse/entity-8d16eb3d-b7e5-4c43-abda-a281be4d284a",
+  "falcon-winter-soldier": "https://www.disneyplus.com/it-it/series/wd/4gglDBMx8icA",
+  "fantastic-four-first-steps": "https://www.disneyplus.com/it-it/browse/entity-2142a7a9-4c49-438d-a492-296c4e08b714",
+  "fantastic-four-fox": "https://www.disneyplus.com/it-it/movies/wd/3ctHqNJpmuke",
+  "far-from-home": "https://www.disneyplus.com/it-it/movies/wd/3PtrmOKmcLb4",
+  "friendly-neighborhood-s1": "https://www.disneyplus.com/it-it/series/wd/7e5MeUbivjlO",
+  "guardians-1": "https://www.disneyplus.com/it-it/movies/wd/1S4WM9h3KRR6",
+  "guardians-2": "https://www.disneyplus.com/it-it/movies/wd/ZdRX4mMbp1gM",
+  "guardians-3": "https://www.disneyplus.com/it-it/movies/wd/1tmc3nPw04S2",
+  "guardians-holiday": "https://www.disneyplus.com/it-it/browse/entity-1a15fe60-3236-4242-a699-a4e3392cf112",
+  "hawkeye": "https://www.disneyplus.com/it-it/series/wd/11Zy8m9Dkj5l",
+  "incredible-hulk": "https://www.disneyplus.com/it-it/movies/wd/2quGBOrSvA2J",
+  "inhumans": "https://www.disneyplus.com/it-it/series/wd/6VZXWp9jaYsT",
+  "iron-fist": "https://www.disneyplus.com/it-it/series/wd/24YlE6bSZy6E",
+  "iron-man": "https://www.disneyplus.com/it-it/movies/wd/6aM2a8mZATiu",
+  "iron-man-2": "https://www.disneyplus.com/it-it/movies/wd/lXjCr9QmGGQJ",
+  "iron-man-3": "https://www.disneyplus.com/it-it/movies/wd/3s4Ihq7P2c6e",
+  "ironheart": "https://www.disneyplus.com/it-it/browse/entity-b2b50b9a-a055-4b31-a609-8ec46f3add98",
+  "jessica-jones": "https://www.disneyplus.com/it-it/series/wd/4LX4rNmINp5y",
+  "legion": "https://www.disneyplus.com/it-it/browse/entity-ae87e56c-5b3b-44f6-9154-b07c8e60fe6c",
+  "loki-s1": "https://www.disneyplus.com/it-it/series/wd/6pARMvILBGzF",
+  "loki-s2": "https://www.disneyplus.com/it-it/series/wd/6pARMvILBGzF",
+  "luke-cage": "https://www.disneyplus.com/it-it/series/wd/1L458elR85KN",
+  "marvel-zombies": "https://www.disneyplus.com/it-it/browse/entity-d274138a-7c29-4ddf-9ea2-2f9d3c1a24a0",
+  "moon-knight": "https://www.disneyplus.com/it-it/series/wd/4S3oOF1knocS",
+  "ms-marvel": "https://www.disneyplus.com/it-it/series/wd/45BsikoMcOOo",
+  "multiverse-madness": "https://www.disneyplus.com/it-it/movies/wd/27EiqSW4jIyH",
+  "punisher-netflix": "https://www.disneyplus.com/it-it/series/wd/6JOZHgU6cBS3",
+  "punisher-one-last-kill": "https://www.disneyplus.com/it-it/browse/entity-c5b69f75-f159-4749-873d-9a1d1a4eb878",
+  "quantumania": "https://www.disneyplus.com/it-it/movies/wd/7OLRMMgd1vkx",
+  "runaways": "https://www.disneyplus.com/it-it/series/wd/FrnyN9YoJj46",
+  "secret-invasion": "https://www.disneyplus.com/it-it/series/wd/3iHQtD1BDpgN",
+  "shang-chi": "https://www.disneyplus.com/it-it/movies/wd/5GyV9sf9Y041",
+  "she-hulk": "https://www.disneyplus.com/it-it/series/wd/gPwaYusKqRQh",
+  "the-marvels": "https://www.disneyplus.com/it-it/movies/wd/3sAcYG9CeWFw",
+  "thor-love-thunder": "https://www.disneyplus.com/it-it/browse/entity-0007d7a0-2515-411e-9294-2de6a7b8d00e",
+  "thunderbolts": "https://www.disneyplus.com/it-it/browse/entity-f51dce23-7d8f-490a-9f0c-be1b5432c2a9",
+  "visionquest": "https://www.disneyplus.com/it-it/browse/entity-8744ec55-8d14-4631-99b4-c889a2d6013f",
+  "wakanda-forever": "https://www.disneyplus.com/it-it/movies/wd/7MAONYZ92wDT",
+  "wandavision": "https://www.disneyplus.com/it-it/series/wd/4SrN28ZjDLwH",
+  "werewolf-by-night": "https://www.disneyplus.com/it-it/browse/entity-ad2fd4e8-062b-45b9-b2c5-8b8779873e48",
+  "what-if-s1": "https://www.disneyplus.com/it-it/series/wd/7672ZVj1ZxU9",
+  "what-if-s2": "https://www.disneyplus.com/it-it/series/wd/7672ZVj1ZxU9",
+  "what-if-s3": "https://www.disneyplus.com/it-it/series/wd/7672ZVj1ZxU9",
+  "wonder-man": "https://www.disneyplus.com/it-it/browse/entity-555c5896-02e4-4873-8fa9-ce090dcd874b",
+  "x-men-97": "https://www.disneyplus.com/it-it/series/wd/vc1XIz90ZNH5",
+};
+function watchLinks(t) {
+  const where = watchWhere(t);
+  const q = encodeURIComponent((t.original || t.title).replace(/\s*-\s*Stagione \d+$/, ""));
+  const links = [];
+  if (t.id !== "avengers-doomsday") {
+    const hasDisney = where.includes("Disney+") && t.id !== "spider-man-brand-new-day";
+    if (hasDisney) {
+      const exact = DISNEY_EXACT[t.id];
+      links.push({ label: exact ? "▶ Disney+" : "▶ Disney+ · cerca il titolo", url: exact || "https://www.disneyplus.com/it-it" });
+    }
+    if (where.includes("Netflix")) links.push({ label: "▶ Netflix", url: "https://www.netflix.com/search?q=" + q });
+    if (where.includes("Prime Video") || /noleggio/i.test(where))
+      links.push({ label: "▶ Prime Video", url: "https://www.primevideo.com/search/ref=atv_nb_sr?phrase=" + q });
+    if (where.includes("HBO Max")) links.push({ label: "▶ HBO Max", url: "https://www.hbomax.com/it/it/search?q=" + q });
+  }
+  links.push({ label: "JustWatch Italia", url: "https://www.justwatch.com/it/cerca?q=" + encodeURIComponent(t.title.replace(/\s*-\s*Stagione \d+$/, "")) });
+  return links;
+}
+function watchLinksHtml(t) {
+  const links = watchLinks(t);
+  return `<div class="watch-links" aria-label="Guarda legalmente ${esc(t.title)}">${links.map(l =>
+    `<a class="watch-link" href="${l.url}" target="_blank" rel="noopener noreferrer" aria-label="${esc(l.label)}: ${esc(t.title)} (si apre in una nuova scheda)">${esc(l.label)} ↗</a>`).join("")}</div>
+    <p class="muted small">Se hai l'app del servizio sul telefono, il pulsante la apre direttamente; altrimenti si apre il sito. La disponibilità può cambiare: JustWatch ti mostra dove è disponibile in Italia.</p>`;
+}
+
 /* ---------- Dettagli (modal) ---------- */
 let lastFocus = null;
 function openModal(html) {
@@ -497,6 +590,7 @@ function openTitle(id) {
     ${t.orderNote ? `<div class="detail-box"><h4>🧭 Ordine consigliato in questo gruppo</h4><p>${esc(t.orderNote)}</p></div>` : ""}
     <div class="detail-box where-box"><h4>📺 Dove guardarlo in Italia</h4>
       <p>${esc(watchWhere(t))}</p>
+      ${watchLinksHtml(t)}
       <p class="muted small">Disponibilità verificata il 13 dicembre 2026: i cataloghi streaming cambiano spesso, controlla sempre nell'app del servizio prima di guardarlo.</p></div>
     ${episodesHtml(t)}
     <div class="detail-grid">
