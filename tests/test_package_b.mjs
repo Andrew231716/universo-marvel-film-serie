@@ -50,9 +50,9 @@ assert.match(css, /content-visibility:auto/);
 assert.match(css, /\.more-btn\{min-height:52px/);
 
 // Versione coerente
-assert.match(html, /style\.css\?v=7.10/);
-assert.match(html, /app\.js\?v=7.10/);
+assert.match(html, /style\.css\?v=7.11/);
+assert.match(html, /app\.js\?v=7.11/);
 assert.match(html, /v7\.5 · Fluidità/);
-assert.match(sw, /um-v7.10-/);
-assert.match(sw, /\?v=7.10/);
+assert.match(sw, /um-v7.11-/);
+assert.match(sw, /\?v=7.11/);
 console.log("OK package B: blocchi, espansione ricerca, sezioni pigre, immagini vicine, v7.5");

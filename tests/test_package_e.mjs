@@ -76,10 +76,10 @@ assert.match(css, /html\[data-theme="chiaro"\] \.section-head\.big/);
 assert.match(css, /--bg:#070a18; --bg2:#0c1022/);
 
 // Versione
-assert.match(html, /style\.css\?v=7\.10/);
-assert.match(html, /app\.js\?v=7\.10/);
+assert.match(html, /style\.css\?v=7\.11/);
+assert.match(html, /app\.js\?v=7\.11/);
 assert.match(html, /v7\.8 · Aspetto chiaro e scuro/);
-assert.match(sw, /um-v7\.10-/);
-assert.match(sw, /\?v=7\.10/);
+assert.match(sw, /um-v7\.11-/);
+assert.match(sw, /\?v=7\.11/);
 assert.match(sw, /theme-init\.js/);
 console.log("OK package E: automatico predefinito, niente lampo, selettore 48px, chiaro curato, backup, v7.8");
