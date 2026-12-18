@@ -194,6 +194,50 @@ const spoilerNone = () => spoilerLevel === "nessuno";
 let textSize = (() => { try { const v = localStorage.getItem("um-text-size"); return ["piccolo", "normale", "grande"].includes(v) ? v : "normale"; } catch { return "normale"; } })();
 function applyTextSize() { document.documentElement.dataset.text = textSize; }
 
+/* v7.8 Pacchetto E: aspetto Chiaro/Scuro/Automatico.
+   Predefinito Automatico (segue l'iPhone); js/theme-init.js applica la
+   scelta prima del primo disegno, qui il tocco cambia subito e il
+   cambio di sistema in Automatico si riflette senza ricaricare. */
+const THEME_PREFS = ["chiaro", "scuro", "automatico"];
+let themePref = (() => { try { const v = localStorage.getItem("um-theme"); return THEME_PREFS.includes(v) ? v : "automatico"; } catch { return "automatico"; } })();
+const systemPrefersLight = () => { try { return typeof matchMedia !== "undefined" && matchMedia("(prefers-color-scheme: light)").matches; } catch { return false; } };
+const resolveTheme = pref => (pref === "automatico" ? (systemPrefersLight() ? "chiaro" : "scuro") : pref);
+function applyTheme() {
+  const resolved = resolveTheme(themePref);
+  const root = document.documentElement;
+  root.dataset.theme = resolved;
+  root.dataset.themePref = themePref;
+  root.style.colorScheme = resolved === "chiaro" ? "light" : "dark";
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", resolved === "chiaro" ? "#f6efe3" : "#070a18");
+  $$("button[data-theme-pref]").forEach(b => {
+    const on = b.dataset.themePref === themePref;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
+  const note = $("#themeNote");
+  if (note) note.textContent = themePref === "automatico"
+    ? `Automatico segue il tuo iPhone: ora è ${resolved}.`
+    : `Tema ${themePref} scelto da te: resta così anche se l'iPhone cambia.`;
+  return resolved;
+}
+function setThemePref(pref) {
+  themePref = THEME_PREFS.includes(pref) ? pref : "automatico";
+  try { localStorage.setItem("um-theme", themePref); } catch {}
+  return applyTheme();
+}
+function initTheme() {
+  applyTheme();
+  $$("button[data-theme-pref]").forEach(b =>
+    b.addEventListener("click", () => setThemePref(b.dataset.themePref)));
+  try {
+    const mq = matchMedia("(prefers-color-scheme: light)");
+    const onChange = () => { if (themePref === "automatico") applyTheme(); };
+    if (mq.addEventListener) mq.addEventListener("change", onChange);
+    else if (mq.addListener) mq.addListener(onChange);
+  } catch {}
+}
+
 let episodes = (() => { try { const o = JSON.parse(localStorage.getItem("um-episodes") || "{}"); return (o && typeof o === "object" && !Array.isArray(o)) ? o : {}; } catch { return {}; } })();
 function saveEpisodes() { try { localStorage.setItem("um-episodes", JSON.stringify(episodes)); } catch {} }
 function episodeCount(t) {
@@ -1084,6 +1128,7 @@ function initCompactChrome() {
 /* ---------- Init ---------- */
 function init() {
   applyTextSize();
+  initTheme();
   const spSel = $("#spoilerLevel"), txSel = $("#textSize");
   if (spSel) { spSel.value = spoilerLevel; spSel.addEventListener("change", e => setSpoilerLevel(e.target.value)); }
   if (txSel) { txSel.value = textSize; txSel.addEventListener("change", e => {
@@ -1917,6 +1962,7 @@ function backupData() {
     spoiler: spoilerOn,
     spoilerLevel,
     textSize,
+    theme: themePref,
     contentWarnings: showContentWarnings,
     hideExplicitContent,
     episodes,
@@ -1952,6 +1998,7 @@ function validateBackup(obj) {
   const spoilerLevelIn = ["nessuno", "leggeri", "completi"].includes(obj.spoilerLevel)
     ? obj.spoilerLevel : (obj.spoiler ? "completi" : "leggeri");
   const textSizeIn = ["piccolo", "normale", "grande"].includes(obj.textSize) ? obj.textSize : "normale";
+  const themeIn = THEME_PREFS.includes(obj.theme) ? obj.theme : "automatico";
   const episodesIn = {};
   if (obj.episodes && typeof obj.episodes === "object" && !Array.isArray(obj.episodes)) {
     for (const [id, arr] of Object.entries(obj.episodes)) {
@@ -1973,7 +2020,7 @@ function validateBackup(obj) {
     };
   }
   const personalIn = sanitizePersonal(obj.personal);
-  return { data: { watched: known, unknown, path, order: ord, spoiler: !!obj.spoiler, spoilerLevel: spoilerLevelIn, textSize: textSizeIn, contentWarnings: obj.contentWarnings !== false, hideExplicitContent: !!obj.hideExplicitContent, episodes: episodesIn, badges: badgesIn, heroResult: heroIn, tvMode: !!obj.tvMode, customPath: customIn, quizBest, planner, personal: personalIn, exportedAt: obj.exportedAt || null } };
+  return { data: { watched: known, unknown, path, order: ord, spoiler: !!obj.spoiler, spoilerLevel: spoilerLevelIn, textSize: textSizeIn, theme: themeIn, contentWarnings: obj.contentWarnings !== false, hideExplicitContent: !!obj.hideExplicitContent, episodes: episodesIn, badges: badgesIn, heroResult: heroIn, tvMode: !!obj.tvMode, customPath: customIn, quizBest, planner, personal: personalIn, exportedAt: obj.exportedAt || null } };
 }
 function applyBackup(d) {
   watched = new Set(d.watched);
@@ -1992,6 +2039,7 @@ function applyBackup(d) {
   applyTv(); ifRendered("quiz", renderHeroQuiz); renderBadges();
   if (d.customPath) { customPrefs = d.customPath; lsSet("um-custom-path", customPrefs); initCustomPath(); }
   setSpoilerLevel(d.spoilerLevel || (d.spoiler ? "completi" : "leggeri"));
+  setThemePref(d.theme || "automatico");
   setContentPrefs(d.contentWarnings !== false, !!d.hideExplicitContent);
   if (d.quizBest != null) lsSet("um-quiz-best", d.quizBest);
   if (d.planner) { plannerPrefs = d.planner; lsSet("um-planner", plannerPrefs); initPlanner(); }
@@ -2050,7 +2098,7 @@ function initBackup() {
         <h4>Anteprima importazione</h4>
         <ul>
           <li><strong>${data.watched.length}</strong> titoli visti${data.unknown ? ` (${data.unknown} non riconosciuti, verranno ignorati)` : ""}</li>
-          <li>Percorso: ${esc(data.path)} · ordine timeline: ${data.order === "chrono" ? "cronologico" : "di uscita"} · spoiler: ${esc(data.spoilerLevel)} · testo: ${esc(data.textSize)} · episodi segnati: ${Object.values(data.episodes || {}).reduce((s, x) => s + x.length, 0)}</li>
+          <li>Percorso: ${esc(data.path)} · ordine timeline: ${data.order === "chrono" ? "cronologico" : "di uscita"} · spoiler: ${esc(data.spoilerLevel)} · testo: ${esc(data.textSize)} · tema: ${esc(data.theme || "automatico")} · episodi segnati: ${Object.values(data.episodes || {}).reduce((s, x) => s + x.length, 0)}</li>
           <li>Record quiz: ${data.quizBest != null ? data.quizBest + "/10" : "nessuno"} · piano maratona: ${data.planner?.planIds?.length ? data.planner.planIds.length + " titoli" : "nessuno"}</li>
           <li>Preferiti: ${data.personal.favTitles.length} titoli, ${data.personal.favChars.length} personaggi · da vedere: ${data.personal.watchlist.length} · voti: ${Object.keys(data.personal.ratings).length} · note: ${Object.keys(data.personal.notes).length}</li>
           ${data.exportedAt ? `<li class="muted">Backup creato il ${esc(new Date(data.exportedAt).toLocaleString("it-IT"))}</li>` : ""}
@@ -2074,6 +2122,7 @@ function initBackup() {
   });
 }
 window.UM_BACKUP = { backupData, validateBackup };
+window.UM_THEME = { THEME_PREFS, resolveTheme, setThemePref, applyTheme, get pref() { return themePref; } };
 window.UM_CONTENT = { CONTENT_WARNINGS, CHAR_CONTENT_WARNINGS, contentWarning, charContentWarning, isExplicitContent, visibleContent, hiddenExplicitCount, setContentPrefs, get prefs() { return { showContentWarnings, hideExplicitContent }; } };
 
 /* ---------- 6. Offline PWA ---------- */
@@ -2100,7 +2149,7 @@ function initOffline() {
       await reg.update();
       if (m) m.textContent = reg.waiting || reg.installing
         ? "Nuova versione trovata: tocca «Aggiorna ora» nell'avviso in basso."
-        : "Sei già all'ultima versione (v7.7).";
+        : "Sei già all'ultima versione (v7.8).";
     } catch { if (m) m.textContent = "Non riesco a controllare ora: riprova con la connessione attiva."; }
   });
   $("#updateDismiss")?.addEventListener("click", () => { $("#updateBanner").hidden = true; });
