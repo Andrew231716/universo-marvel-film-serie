@@ -81,9 +81,9 @@ assert.match(app, /if \(!t \|\| isUpcoming\(t\)\) return;/);
 // Misure a dito e versione coerente
 assert.match(css, /\.bulk-btn\{[^}]*min-height:44px/);
 assert.match(css, /\.bulk-toast\{position:fixed/);
-assert.match(html, /style\.css\?v=7\.11/);
-assert.match(html, /app\.js\?v=7\.11/);
+assert.match(html, /style\.css\?v=7\.12/);
+assert.match(html, /app\.js\?v=7\.12/);
 assert.match(html, /v7.6 · Continua a guardare/);
-assert.match(sw, /um-v7\.11-/);
-assert.match(sw, /\?v=7\.11/);
+assert.match(sw, /um-v7\.12-/);
+assert.match(sw, /\?v=7\.12/);
 console.log("OK package C: prossimo titolo, casi limite, blocco fino a qui/fase, conferma+Annulla, spoiler, v7.6");

@@ -77,7 +77,7 @@ assert.match(css, /img\.raster-missing\{/);
 assert.match(css, /html\[data-theme="chiaro"\] \.offline-banner/);
 
 // Service worker: cache immagini separata, niente attivazione a metà sessione
-assert.match(sw, /um-v7\.11-/);
+assert.match(sw, /um-v7\.12-/);
 assert.match(sw, /IMAGE_CACHE = "um-images-v1"/);
 assert.match(sw, /IMAGE_CACHE_MAX = 140/);
 assert.match(sw, /k !== CACHE_VERSION && k !== IMAGE_CACHE/, "cache immagini sopravvive");
@@ -87,6 +87,6 @@ assert.match(app, /postMessage\(\{ type: "SKIP_WAITING" \}\)/);
 assert.match(app, /controllerchange/);
 assert.match(html, /Più tardi/);
 assert.match(html, /v7\.9 · Navigazione vera e offline completo/);
-assert.match(html, /style\.css\?v=7\.11/);
-assert.match(html, /app\.js\?v=7\.11/);
+assert.match(html, /style\.css\?v=7\.12/);
+assert.match(html, /app\.js\?v=7\.12/);
 console.log("OK package F: 14 indirizzi, schede/fase, indietro/ricarica, offline 111 immagini limite 140, aggiornamento su tocco, v7.9");

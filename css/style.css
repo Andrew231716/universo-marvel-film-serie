@@ -1412,3 +1412,24 @@ html[data-theme="chiaro"] .menu-grid button.active{background:linear-gradient(14
 html[data-theme="chiaro"] .path-summary{background:rgba(255,255,255,.72);border-color:rgba(122,84,0,.35)}
 html[data-theme="chiaro"] .path-list li.path-next{box-shadow:0 0 0 2px rgba(180,120,0,.5)}
 @media (max-width:640px){#pathTabs .seg{white-space:normal;line-height:1.15}}
+
+/* v7.12 Pacchetto G tappa 3: quiz categorie, statistiche, promemoria */
+.quiz-label{font-weight:900;margin:16px 0 8px;text-align:left}
+.quiz-seg{justify-content:center;margin:0 auto;max-width:640px}
+.quiz-seg .seg{min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:10px 14px}
+.quiz-notice{background:rgba(245,197,66,.14);border:1px solid rgba(245,197,66,.55);border-radius:14px;padding:12px 14px;text-align:left}
+.stats-sub{margin:20px 0 8px}
+.stat-bar{grid-template-columns:minmax(92px,170px) 1fr 92px}
+.stat-bar>span:first-child{font-weight:800;overflow-wrap:anywhere}
+.ics-tools{margin:14px 0;padding:16px;border:1px solid rgba(245,197,66,.35);border-radius:20px;background:rgba(10,13,32,.55)}
+.ics-tools .quiz-label{margin-top:0}
+.ics-tools .btn{margin-top:12px;min-height:44px}
+.upcoming-actions .btn{min-height:44px}
+html[data-theme="chiaro"] .ics-tools{background:rgba(255,255,255,.75);border-color:rgba(146,104,20,.4)}
+html[data-theme="chiaro"] .quiz-notice{background:rgba(245,197,66,.22)}
+@media (max-width:640px){
+  .stat-bar{grid-template-columns:minmax(72px,118px) minmax(0,1fr) 72px;gap:8px;font-size:.88rem}
+  .quiz-seg .seg{flex:1 1 30%;padding:10px 6px;font-size:.86rem}
+  .ics-tools{padding:14px}
+  .ics-tools .btn{width:100%}
+}
