@@ -1818,112 +1818,324 @@ function initPlanner() {
   $("#plannerGo").addEventListener("click", () => { sync(); generatePlan(); });
 }
 
-/* ---------- 4. Quiz ---------- */
-const shuffle = arr => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const pickN = (arr, n, exclude) => shuffle(arr.filter(x => x !== exclude)).slice(0, n);
-let quiz = null;
-function makeQuiz() {
-  const questions = [];
-  const films = watchableMcu().filter(t => t.type === "Film");
-  const used = new Set();
-  const add = q => { const key = q.text; if (!used.has(key)) { used.add(key); questions.push(q); } };
-  /* prima apparizione */
-  shuffle(CHARACTERS.filter(c => byId.get(c.firstTitle))).slice(0, 3).forEach(c => {
-    const right = byId.get(c.firstTitle);
-    const wrong = pickN(films, 3, right);
-    add({ text: `In quale titolo appare per la prima volta ${c.alias || c.name}?`,
-      options: shuffle([right, ...wrong].map(t => t.title)), answer: right.title,
-      explain: `${c.name} debutta in «${right.title}» (${right.year}).` });
-  });
-  /* fase */
-  shuffle(films.filter(t => t.phase)).slice(0, 2).forEach(t => {
-    const wrong = pickN([1, 2, 3, 4, 5, 6], 3, t.phase).map(p => `Fase ${p}`);
-    add({ text: `Di quale fase fa parte «${t.title}» (${t.year})?`,
-      options: shuffle([`Fase ${t.phase}`, ...wrong]), answer: `Fase ${t.phase}`,
-      explain: `«${t.title}» è nella Fase ${t.phase}, ${t.saga}.` });
-  });
-  /* ordine di uscita */
-  for (let i = 0; i < 2; i++) {
-    const [a, b] = shuffle(films).slice(0, 2);
-    if (!a || !b || a.release === b.release) continue;
-    const first = a.release < b.release ? a : b;
-    add({ text: `Quale di questi due titoli è uscito prima?`,
-      options: shuffle([a.title, b.title, "Sono usciti lo stesso anno", "Nessuno dei due è MCU"]),
-      answer: first.title,
-      explain: `«${first.title}» è del ${first.year}, l'altro del ${(first === a ? b : a).year}.` });
+/* ---------- 4. Quiz avanzato (v7.12 Pacchetto G tappa 3) ----------
+   Categorie e difficoltà dichiarate, domande solo dai dati del
+   catalogo. Anti-spoiler: con protezione attiva (Nessuno/Leggeri)
+   le domande usano solo i titoli visti e il prossimo del percorso
+   scelto; con Completi tutto il catalogo guardabile. Record
+   separati per categoria+difficoltà, salvati e nel backup. */
+/* Logica pura quiz, provata dai test */
+const QUIZ_CATEGORIES = {
+  personaggi: "Personaggi",
+  "film-serie": "Film e serie",
+  "fasi-saghe": "Fasi e saghe",
+  collegamenti: "Collegamenti",
+  misto: "Misto",
+};
+const QUIZ_DIFFICULTIES = {
+  facile: { label: "Facile", desc: "Domande di base, risposte molto diverse tra loro." },
+  normale: { label: "Normale", desc: "Anni, fasi e collegamenti da ricordare." },
+  difficile: { label: "Difficile", desc: "Dettagli fini: ordine nella storia, durate, legami." },
+};
+const quizRecordKey = (category, difficulty) => `${category}:${difficulty}`;
+function sanitizeQuizRecords(obj) {
+  const out = {};
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return out;
+  for (const [key, v] of Object.entries(obj)) {
+    const [cat, diff] = String(key).split(":");
+    if (!QUIZ_CATEGORIES[cat] || !QUIZ_DIFFICULTIES[diff]) continue;
+    if (!v || typeof v !== "object") continue;
+    const total = Number.isInteger(v.total) ? v.total : 10;
+    if (total < 1 || total > 10) continue;
+    if (!Number.isInteger(v.score) || v.score < 0 || v.score > total) continue;
+    out[quizRecordKey(cat, diff)] = { score: v.score, total };
   }
-  /* ruolo/gruppo */
-  shuffle(CHARACTERS).slice(0, 2).forEach(c => {
-    const groups = [...new Set(CHARACTERS.map(x => x.group))];
-    const wrong = pickN(groups, 3, c.group);
-    add({ text: `A quale gruppo appartiene ${c.alias || c.name}?`,
-      options: shuffle([c.group, ...wrong]), answer: c.group,
-      explain: `${c.name} fa parte di: ${c.group} (${c.role}).` });
+  return out;
+}
+function quizPoolIds(allIds, seenIds, nextId, protectedMode) {
+  if (!protectedMode) return [...allIds];
+  const pool = allIds.filter(id => seenIds.has(id));
+  if (nextId && allIds.includes(nextId) && !pool.includes(nextId)) pool.push(nextId);
+  return pool;
+}
+function buildQuizQuestions({ titles, characters, links, phases, poolIds, category, difficulty, spoilerComplete, rng }) {
+  const rand = typeof rng === "function" ? rng : Math.random;
+  const sh = arr => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const pick = (arr, n, exclude) => sh(arr.filter(x => x !== exclude)).slice(0, n);
+  const byIdQ = new Map(titles.map(t => [t.id, t]));
+  const pool = poolIds.map(id => byIdQ.get(id)).filter(Boolean);
+  const poolSet = new Set(pool.map(t => t.id));
+  const chars = characters.filter(c =>
+    poolSet.has(c.firstTitle) || (c.titles || []).some(id => poolSet.has(id)) ||
+    pool.some(t => (t.characters || []).includes(c.id)));
+  const poolLinks = links.filter(l => poolSet.has(l.from) && poolSet.has(l.to));
+  const opts = (answer, distractors) => {
+    const unique = [...new Set([answer, ...distractors])].filter(x => x != null && x !== "");
+    return unique.length >= 4 ? sh(unique.slice(0, 4)) : null;
+  };
+  const Q = (text, options, answer, explain) => options ? { text, options, answer, explain } : null;
+  const groups = [...new Set(characters.map(c => c.group))];
+  const roles = [...new Set(characters.map(c => c.role))];
+  const types = [...new Set(titles.map(t => t.type))];
+  const sagas = [...new Set(phases.map(p => p.saga))];
+  const linkTypes = [...new Set(links.map(l => l.type))];
+  const name = c => c.alias || c.name;
+
+  const gen = {
+    alias: () => sh(chars.filter(c => c.alias && c.alias !== c.name)).slice(0, 10).map(c =>
+      Q(`Chi è ${c.alias}?`, opts(c.name, pick(chars, 5, c).map(x => x.name)), c.name,
+        `${c.alias} è ${c.name} (${c.group}).`)),
+    group: () => sh(chars).slice(0, 10).map(c =>
+      Q(`A quale gruppo appartiene ${name(c)}?`, opts(c.group, pick(groups, 5, c.group)), c.group,
+        `${c.name} fa parte di: ${c.group} (${c.role}).`)),
+    role: () => sh(chars).slice(0, 8).map(c =>
+      Q(`Che ruolo ha ${name(c)} nella guida?`, opts(c.role, pick(roles, 5, c.role)), c.role,
+        `${c.name} è segnato come: ${c.role}.`)),
+    first: () => sh(chars.filter(c => poolSet.has(c.firstTitle))).slice(0, 10).map(c => {
+      const right = byIdQ.get(c.firstTitle);
+      return Q(`In quale titolo appare per la prima volta ${name(c)}?`,
+        opts(right.title, pick(pool, 5, right).map(t => t.title)), right.title,
+        `${c.name} debutta in «${right.title}» (${right.year}).`);
+    }),
+    appears: () => sh(chars.filter(c => (c.titles || []).some(id => poolSet.has(id)))).slice(0, 10).map(c => {
+      const right = byIdQ.get(sh(c.titles.filter(id => poolSet.has(id)))[0]);
+      const wrong = pool.filter(t => !(c.titles || []).includes(t.id));
+      return Q(`In quale di questi titoli compare ${name(c)}?`,
+        opts(right.title, pick(wrong, 5, right).map(t => t.title)), right.title,
+        `${c.name} compare in «${right.title}» (${right.year}).`);
+    }),
+    relation: () => sh(chars.filter(c => (c.relations || []).length)).slice(0, 10).flatMap(c =>
+      sh(c.relations).slice(0, 1).map(r => {
+        const other = characters.find(x => x.id === r.id);
+        if (!other || !chars.includes(other)) return null;
+        const labels = [...new Set(characters.flatMap(x => (x.relations || []).map(y => y.label)))];
+        return Q(`Che legame ha ${name(c)} con ${name(other)}?`,
+          opts(r.label, pick(labels, 5, r.label)), r.label,
+          `Nella guida: ${c.name} e ${other.name} — ${r.label}.`);
+      })),
+    type: () => sh(pool).slice(0, 10).map(t =>
+      Q(`«${t.title}» (${t.year}) che tipo di titolo è?`, opts(t.type, pick(types, 5, t.type)), t.type,
+        `«${t.title}» è segnato come: ${t.type}.`)),
+    universe: () => sh(pool).slice(0, 8).map(t => {
+      const answer = t.universe === "MCU" ? "MCU (timeline principale)" : "Altri universi";
+      return Q(`«${t.title}» (${t.year}) a quale universo appartiene?`,
+        opts(answer, ["MCU (timeline principale)", "Altri universi", "Universo dei fumetti", "Universo animato Sony"]
+          .filter(x => x !== answer)), answer,
+        `«${t.title}» è in: ${t.universe}.`);
+    }),
+    yearWide: () => sh(pool).slice(0, 10).map(t =>
+      Q(`In che anno è uscito «${t.title}»?`,
+        opts(String(t.year), [t.year - 5, t.year + 4, t.year + 8, t.year - 9].map(String)), String(t.year),
+        `«${t.title}» è del ${t.year}.`)),
+    year: () => sh(pool).slice(0, 10).map(t =>
+      Q(`In che anno è uscito «${t.title}»?`,
+        opts(String(t.year), [t.year - 1, t.year + 1, t.year + 2, t.year - 2].map(String)), String(t.year),
+        `«${t.title}» è del ${t.year}.`)),
+    firstOut: () => sh(pool).slice(0, 12).flatMap((a, i, arr) => {
+      const b = arr[(i + 1) % arr.length];
+      if (!b || a.year === b.year) return [];
+      const first = a.year < b.year ? a : b;
+      return [Q("Quale di questi due titoli è uscito prima?",
+        opts(first.title, [(first === a ? b : a).title, "Sono usciti lo stesso anno", "Nessuno dei due è uscito"]),
+        first.title, `«${first.title}» è del ${first.year}, l'altro del ${(first === a ? b : a).year}.`)];
+    }),
+    postCredit: () => sh(pool.filter(t => t.postCredit)).slice(0, 8).map(t => {
+      const has = !!t.postCredit.has;
+      const answer = has ? "Sì, resta fino alla fine" : "No, puoi uscire tranquillo";
+      return Q(`«${t.title}» ha una scena post-credit importante da non perdere?`,
+        opts(answer, ["Sì, resta fino alla fine", "No, puoi uscire tranquillo",
+          "Solo nei titoli di coda iniziali", "Dipende dalla versione"].filter(x => x !== answer)),
+        answer, has ? `Sì: importanza ${String(t.postCredit.importance || "media").toLowerCase()}.`
+          : "Nessuna scena post-credit importante registrata nella guida.");
+    }),
+    chrono: () => sh(pool.filter(t => t.universe === "MCU")).slice(0, 12).flatMap((a, i, arr) => {
+      const b = arr[(i + 1) % arr.length];
+      if (!b || a.chrono === b.chrono) return [];
+      const first = a.chrono < b.chrono ? a : b;
+      return [Q("Nella storia (ordine cronologico), quale viene prima?",
+        opts(first.title, [(first === a ? b : a).title, "Avvengono nello stesso momento", "Sono di universi diversi"]),
+        first.title, `«${first.title}» è collocato: ${first.chronoLabel || "prima dell'altro"}.`)];
+    }),
+    duration: () => sh(pool.filter(t => t.duration)).slice(0, 10).map(t =>
+      Q(`Quanto dura «${t.title}» secondo la guida?`,
+        opts(t.duration, pick(pool.filter(x => x.duration && x.duration !== t.duration), 5, t).map(x => x.duration)),
+        t.duration, `«${t.title}»: ${t.duration}.`)),
+    releaseNum: () => sh(pool.filter(t => t.universe === "MCU")).slice(0, 8).map(t =>
+      Q(`«${t.title}» è il titolo MCU numero… (ordine di uscita)`,
+        opts(String(t.release), [t.release - 2, t.release + 3, t.release + 6, t.release - 5]
+          .filter(n => n >= 1).map(String)), String(t.release),
+        `«${t.title}» è il n. ${t.release} in ordine di uscita MCU.`)),
+    saga: () => sh(pool.filter(t => t.phase)).slice(0, 10).map(t =>
+      Q(`«${t.title}» (${t.year}) a quale saga appartiene?`,
+        opts(t.saga, [...pick(sagas, 3, t.saga), "Altri universi"]), t.saga,
+        `«${t.title}» è nella ${t.saga}, Fase ${t.phase}.`)),
+    phase: () => sh(pool.filter(t => t.phase)).slice(0, 10).map(t =>
+      Q(`Di quale fase fa parte «${t.title}» (${t.year})?`,
+        opts(`Fase ${t.phase}`, pick([1, 2, 3, 4, 5, 6], 5, t.phase).map(p => `Fase ${p}`)),
+        `Fase ${t.phase}`, `«${t.title}» è nella Fase ${t.phase}, ${t.saga}.`)),
+    phaseYears: () => sh(phases).slice(0, 6).map(p =>
+      Q(`Quali anni copre la Fase ${p.phase}?`,
+        opts(p.years, pick(phases, 5, p).map(x => x.years)), p.years,
+        `La Fase ${p.phase} copre ${p.years} (${p.saga}).`)),
+    phaseSaga: () => sh(phases).slice(0, 6).map(p =>
+      Q(`La Fase ${p.phase} (${p.years}) di quale saga fa parte?`,
+        opts(p.saga, [...pick(sagas, 3, p.saga), "Altri universi"]), p.saga,
+        `La Fase ${p.phase} è nella ${p.saga}.`)),
+    phaseGoal: () => sh(phases).slice(0, 6).map(p =>
+      Q(`Quale fase ha questo obiettivo: «${p.goal}»`,
+        opts(`Fase ${p.phase}`, pick(phases, 5, p).map(x => `Fase ${x.phase}`)),
+        `Fase ${p.phase}`, `È la Fase ${p.phase} (${p.years}, ${p.saga}).`)),
+    linkTo: () => sh(poolLinks).slice(0, 10).map(l => {
+      const from = byIdQ.get(l.from), right = byIdQ.get(l.to);
+      return Q(`«${from.title}» prepara o si collega soprattutto a quale titolo?`,
+        opts(right.title, pick(pool, 5, right).map(t => t.title)), right.title,
+        spoilerComplete ? `${l.label}: ${l.explain}` : `È un collegamento di tipo «${l.type}». Imposta Spoiler su Completi per il dettaglio.`);
+    }),
+    linkType: () => sh(poolLinks).slice(0, 10).map(l => {
+      const from = byIdQ.get(l.from), to = byIdQ.get(l.to);
+      return Q(`Che tipo di collegamento unisce «${from.title}» a «${to.title}»?`,
+        opts(l.type, pick(linkTypes, 5, l.type)), l.type,
+        spoilerComplete ? `${l.label}: ${l.explain}` : `È un collegamento di tipo «${l.type}».`);
+    }),
+    linkLabel: () => sh(poolLinks).slice(0, 10).map(l => {
+      const from = byIdQ.get(l.from), right = byIdQ.get(l.to);
+      return Q(`Il collegamento «${l.label}» da «${from.title}» porta a quale titolo?`,
+        opts(right.title, pick(pool, 5, right).map(t => t.title)), right.title,
+        spoilerComplete ? `${l.label}: ${l.explain}` : `È un collegamento di tipo «${l.type}». Imposta Spoiler su Completi per il dettaglio.`);
+    }),
+  };
+  const byCategory = {
+    personaggi: { facile: ["alias", "group", "role"], normale: ["first", "group", "appears"], difficile: ["relation", "appears", "first"] },
+    "film-serie": { facile: ["type", "universe", "yearWide"], normale: ["year", "firstOut", "postCredit"], difficile: ["chrono", "duration", "releaseNum", "firstOut"] },
+    "fasi-saghe": { facile: ["saga", "phase"], normale: ["phase", "phaseYears", "phaseSaga"], difficile: ["phaseGoal", "phase", "phaseYears"] },
+    collegamenti: { facile: ["linkTo"], normale: ["linkTo", "linkType"], difficile: ["linkLabel", "linkType", "linkTo"] },
+  };
+  const cats = category === "misto" ? Object.keys(byCategory) : [category];
+  const kinds = cats.flatMap(c => (byCategory[c] || {})[difficulty] || []);
+  const seenText = new Set(), candidates = [];
+  for (const kind of kinds)
+    for (const q of (gen[kind] ? gen[kind]() : []))
+      if (q && !seenText.has(q.text)) { seenText.add(q.text); candidates.push(q); }
+  return sh(candidates).slice(0, 10);
+}
+/* Fine logica pura quiz */
+
+let quiz = null, quizNotice = "";
+let quizPrefs = (() => {
+  const p = lsGet("um-quiz-prefs", {});
+  return {
+    category: QUIZ_CATEGORIES[p.category] ? p.category : "misto",
+    difficulty: QUIZ_DIFFICULTIES[p.difficulty] ? p.difficulty : "normale",
+  };
+})();
+const quizRecords = () => sanitizeQuizRecords(lsGet("um-quiz-records", {}));
+function quizPool() {
+  const watchable = TITLES.filter(t => !isUpcoming(t));
+  const protectedMode = spoilerLevel !== "completi";
+  const next = continueState(orderedTitles(currentPath), watched).next;
+  const ids = quizPoolIds(watchable.map(t => t.id), watched, next?.id, protectedMode);
+  return { ids: visibleContent(ids.map(id => byId.get(id)).filter(Boolean)).map(t => t.id),
+    protectedMode, next };
+}
+function makeQuiz(category, difficulty) {
+  const { ids } = quizPool();
+  return buildQuizQuestions({
+    titles: TITLES.filter(t => !isUpcoming(t)), characters: CHARACTERS, links: LINKS,
+    phases: PHASES, poolIds: ids, category, difficulty,
+    spoilerComplete: spoilerLevel === "completi",
   });
-  /* collegamento */
-  shuffle(LINKS.filter(l => byId.get(l.from) && byId.get(l.to))).slice(0, 2).forEach(l => {
-    const from = byId.get(l.from), right = byId.get(l.to);
-    const wrong = pickN(films, 3, right);
-    add({ text: `«${from.title}» prepara o si collega soprattutto a quale titolo? (tipo: ${l.type})`,
-      options: shuffle([right, ...wrong].map(t => t.title)), answer: right.title,
-      explain: spoilerOn ? `${l.label}: ${l.explain}` : `È un collegamento di tipo «${l.type}». Imposta Spoiler su Completi per il dettaglio.` });
-  });
-  /* post-credit */
-  shuffle(watchableMcu().filter(t => t.postCredit)).slice(0, 1).forEach(t => {
-    const has = !!t.postCredit.has;
-    add({ text: `«${t.title}» ha una scena post-credit importante da non perdere?`,
-      options: shuffle(["Sì, resta fino alla fine", "No, puoi uscire tranquillo", "Solo nei titoli di coda iniziali", "Dipende dalla versione"]),
-      answer: has ? "Sì, resta fino alla fine" : "No, puoi uscire tranquillo",
-      explain: has ? `Sì: importanza ${String(t.postCredit.importance || "media").toLowerCase()}.` : "Nessuna scena post-credit importante registrata nella guida." });
-  });
-  return shuffle(questions).slice(0, 10);
+}
+function startQuiz() {
+  const questions = makeQuiz(quizPrefs.category, quizPrefs.difficulty);
+  if (questions.length < 5) {
+    quiz = null;
+    const { ids, protectedMode } = quizPool();
+    quizNotice = protectedMode
+      ? `Con la protezione spoiler attiva ho solo ${ids.length} ${ids.length === 1 ? "titolo" : "titoli"} da usare (visti + prossimo del percorso): troppo pochi per un quiz ${QUIZ_CATEGORIES[quizPrefs.category]} ${QUIZ_DIFFICULTIES[quizPrefs.difficulty].label.toLowerCase()}. Segna altri titoli come visti, cambia categoria, oppure imposta Spoiler su Completi in ⚙ Impostazioni.`
+      : "Non ci sono abbastanza domande in questa categoria: prova Misto.";
+    renderQuiz();
+    return;
+  }
+  quizNotice = "";
+  quiz = { questions, index: 0, score: 0, answered: false,
+    category: quizPrefs.category, difficulty: quizPrefs.difficulty };
+  renderQuiz();
 }
 function renderQuiz() {
   const box = $("#quizBox");
   if (!box) return;
-  const best = lsGet("um-quiz-best", null);
   if (!quiz) {
+    const records = quizRecords();
+    const rec = records[quizRecordKey(quizPrefs.category, quizPrefs.difficulty)];
+    const { ids, protectedMode, next } = quizPool();
+    const seg = (group, values, current) => `<div class="segmented quiz-seg" role="group" aria-label="${group}">${
+      Object.entries(values).map(([v, label]) =>
+        `<button class="seg ${v === current ? "active" : ""}" type="button" data-quiz-${group}="${v}" aria-pressed="${v === current}">${esc(typeof label === "string" ? label : label.label)}</button>`).join("")}</div>`;
     box.innerHTML = `<div class="quiz-start">
       <div class="quiz-heroes">${["logan", "wade-wilson", "marc-spector", "jennifer-walters", "kamala-khan", "sentry-bob"]
         .map(id => charById.get(id)).filter(Boolean)
         .map(c => `<span class="saga-hero">${ART.portrait(c)}</span>`).join("")}</div>
       <h3>Pronto?</h3>
-      <p>10 domande, 4 risposte ciascuna, spiegazione dopo ogni risposta.</p>
-      ${best != null ? `<p class="muted">Il tuo miglior punteggio: <strong>${best}/10</strong></p>` : ""}
+      <p class="quiz-label">Categoria</p>
+      ${seg("category", QUIZ_CATEGORIES, quizPrefs.category)}
+      <p class="quiz-label">Difficoltà</p>
+      ${seg("difficulty", QUIZ_DIFFICULTIES, quizPrefs.difficulty)}
+      <p class="muted">${esc(QUIZ_DIFFICULTIES[quizPrefs.difficulty].desc)}</p>
+      <p class="muted">${protectedMode
+        ? `🛡️ Protezione spoiler attiva: domande solo sui <strong>${ids.length} titoli</strong> che hai visto${next ? ` più il prossimo del percorso («${esc(next.title)}»)` : ""}. Niente domande su titoli futuri.`
+        : "Spoiler su Completi: domande su tutto il catalogo guardabile."}</p>
+      ${rec ? `<p class="muted">Record ${QUIZ_CATEGORIES[quizPrefs.category]} · ${QUIZ_DIFFICULTIES[quizPrefs.difficulty].label}: <strong>${rec.score}/${rec.total}</strong></p>` : ""}
+      ${quizNotice ? `<p class="quiz-notice" role="alert">${esc(quizNotice)}</p>` : ""}
       <button id="quizStart" class="btn btn-red">Inizia il quiz</button></div>`;
-    $("#quizStart").addEventListener("click", () => {
-      quiz = { questions: makeQuiz(), index: 0, score: 0, answered: false };
-      renderQuiz();
-    });
+    $$("#quizBox [data-quiz-category]").forEach(b => b.addEventListener("click", () => {
+      quizPrefs.category = b.dataset.quizCategory; quizNotice = "";
+      lsSet("um-quiz-prefs", quizPrefs); renderQuiz();
+    }));
+    $$("#quizBox [data-quiz-difficulty]").forEach(b => b.addEventListener("click", () => {
+      quizPrefs.difficulty = b.dataset.quizDifficulty; quizNotice = "";
+      lsSet("um-quiz-prefs", quizPrefs); renderQuiz();
+    }));
+    $("#quizStart").addEventListener("click", startQuiz);
     return;
   }
   if (quiz.index >= quiz.questions.length) {
-    const score = quiz.score;
-    const prevBest = lsGet("um-quiz-best", null);
-    if (prevBest == null || score > prevBest) lsSet("um-quiz-best", score);
-    const judgment = score >= 9 ? "🏆 Livello Avengers: conosci l'MCU come le tue tasche!"
-      : score >= 7 ? "⭐ Ottimo: sei pronto per la prossima maratona."
-      : score >= 5 ? "👍 Buona base: la timeline ti aiuterà a colmare i buchi."
-      : score >= 3 ? "🌱 Si comincia così: parti dal percorso «Prima volta»."
+    const score = quiz.score, total = quiz.questions.length;
+    const records = quizRecords();
+    const key = quizRecordKey(quiz.category, quiz.difficulty);
+    const prev = records[key];
+    const isRecord = !prev || score / total > prev.score / prev.total ||
+      (score === prev.score && total > prev.total);
+    if (isRecord) { records[key] = { score, total }; lsSet("um-quiz-records", records); }
+    if (total === 10) {
+      const prevBest = lsGet("um-quiz-best", null);
+      if (prevBest == null || score > prevBest) lsSet("um-quiz-best", score);
+    }
+    const ratio = total ? score / total : 0;
+    const judgment = ratio >= 0.9 ? "🏆 Livello Avengers: conosci l'MCU come le tue tasche!"
+      : ratio >= 0.7 ? "⭐ Ottimo: sei pronto per la prossima maratona."
+      : ratio >= 0.5 ? "👍 Buona base: la timeline ti aiuterà a colmare i buchi."
+      : ratio >= 0.3 ? "🌱 Si comincia così: parti dal percorso «Prima volta»."
       : "🎬 Perfetto momento per iniziare: la guida ti accompagna dall'inizio.";
     box.innerHTML = `<div class="quiz-start">
-      <h3>Punteggio: ${score}/${quiz.questions.length}</h3>
+      <h3>Punteggio: ${score}/${total}</h3>
+      <p class="muted">${QUIZ_CATEGORIES[quiz.category]} · ${QUIZ_DIFFICULTIES[quiz.difficulty].label}${isRecord ? " · 🎉 Nuovo record!" : ` · Record: ${Math.max(score, prev?.score ?? 0)}/${prev?.total ?? total}`}</p>
       <p class="lead-sm">${judgment}</p>
-      <p class="muted">Miglior punteggio salvato: ${Math.max(score, prevBest ?? 0)}/10</p>
       <div class="hero-cta" style="justify-content:center">
         <button id="quizAgain" class="btn btn-red">Rigioca (domande nuove)</button>
+        <button id="quizChange" class="btn btn-ghost">Cambia categoria</button>
         <button class="btn btn-ghost" data-nav="timeline">Ripassa la timeline</button>
       </div></div>`;
-    $("#quizAgain").addEventListener("click", () => {
-      quiz = { questions: makeQuiz(), index: 0, score: 0, answered: false };
-      renderQuiz();
-    });
+    $("#quizAgain").addEventListener("click", startQuiz);
+    $("#quizChange").addEventListener("click", () => { quiz = null; renderQuiz(); });
+    ifRendered("percorsi", renderStats);
+    renderBadges();
     return;
   }
   const q = quiz.questions[quiz.index];
   box.innerHTML = `
     <div class="quiz-head">
       <span class="chip gold">Domanda ${quiz.index + 1} di ${quiz.questions.length}</span>
+      <span class="chip">${QUIZ_CATEGORIES[quiz.category]} · ${QUIZ_DIFFICULTIES[quiz.difficulty].label}</span>
       <span class="muted">Punteggio: ${quiz.score}</span>
     </div>
     <div class="progress-bar" role="progressbar" aria-label="Avanzamento quiz" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(quiz.index / quiz.questions.length * 100)}"><div style="width:${quiz.index / quiz.questions.length * 100}%"></div></div>
@@ -1952,6 +2164,7 @@ function renderQuiz() {
     $("#quizNext").addEventListener("click", () => { quiz.index++; quiz.answered = false; renderQuiz(); });
   }));
 }
+window.UM_QUIZ = { QUIZ_CATEGORIES, QUIZ_DIFFICULTIES, sanitizeQuizRecords, quizPoolIds, buildQuizQuestions, quizPool };
 
 
 /* ================= Fase A v6.1: personale ================= */
@@ -2233,6 +2446,8 @@ function backupData() {
     tvMode,
     customPath: customPrefs,
     quizBest: lsGet("um-quiz-best", null),
+    quizRecords: quizRecords(),
+    releaseAlarm,
     planner: plannerPrefs,
     personal,
   };
@@ -2248,6 +2463,8 @@ function validateBackup(obj) {
   const path = ["uscita", "cronologico", "essenziale", "personaggio", "completo"].includes(obj.path) ? obj.path : "uscita";
   const ord = obj.order === "chrono" ? "chrono" : "release";
   const quizBest = Number.isInteger(obj.quizBest) && obj.quizBest >= 0 && obj.quizBest <= 10 ? obj.quizBest : null;
+  const quizRecordsIn = sanitizeQuizRecords(obj.quizRecords);
+  const releaseAlarmIn = sanitizeReleaseAlarm(obj.releaseAlarm);
   let planner = null;
   if (obj.planner && typeof obj.planner === "object") {
     planner = {
@@ -2282,7 +2499,7 @@ function validateBackup(obj) {
     };
   }
   const personalIn = sanitizePersonal(obj.personal);
-  return { data: { watched: known, unknown, path, order: ord, spoiler: !!obj.spoiler, spoilerLevel: spoilerLevelIn, textSize: textSizeIn, theme: themeIn, contentWarnings: obj.contentWarnings !== false, hideExplicitContent: !!obj.hideExplicitContent, episodes: episodesIn, badges: badgesIn, heroResult: heroIn, tvMode: !!obj.tvMode, customPath: customIn, quizBest, planner, personal: personalIn, exportedAt: obj.exportedAt || null } };
+  return { data: { watched: known, unknown, path, order: ord, spoiler: !!obj.spoiler, spoilerLevel: spoilerLevelIn, textSize: textSizeIn, theme: themeIn, contentWarnings: obj.contentWarnings !== false, hideExplicitContent: !!obj.hideExplicitContent, episodes: episodesIn, badges: badgesIn, heroResult: heroIn, tvMode: !!obj.tvMode, customPath: customIn, quizBest, quizRecords: quizRecordsIn, releaseAlarm: releaseAlarmIn, planner, personal: personalIn, exportedAt: obj.exportedAt || null } };
 }
 function applyBackup(d) {
   watched = new Set(d.watched);
@@ -2304,6 +2521,10 @@ function applyBackup(d) {
   setThemePref(d.theme || "automatico");
   setContentPrefs(d.contentWarnings !== false, !!d.hideExplicitContent);
   if (d.quizBest != null) lsSet("um-quiz-best", d.quizBest);
+  lsSet("um-quiz-records", sanitizeQuizRecords(d.quizRecords));
+  releaseAlarm = sanitizeReleaseAlarm(d.releaseAlarm);
+  lsSet("um-release-alarm", releaseAlarm);
+  ifRendered("uscite", renderUpcoming);
   if (d.planner) { plannerPrefs = d.planner; lsSet("um-planner", plannerPrefs); initPlanner(); }
   personal = sanitizePersonal(d.personal); savePersonal();
   setOrder(d.order);
@@ -2361,7 +2582,7 @@ function initBackup() {
         <ul>
           <li><strong>${data.watched.length}</strong> titoli visti${data.unknown ? ` (${data.unknown} non riconosciuti, verranno ignorati)` : ""}</li>
           <li>Percorso: ${esc(data.path)} · ordine timeline: ${data.order === "chrono" ? "cronologico" : "di uscita"} · spoiler: ${esc(data.spoilerLevel)} · testo: ${esc(data.textSize)} · tema: ${esc(data.theme || "automatico")} · episodi segnati: ${Object.values(data.episodes || {}).reduce((s, x) => s + x.length, 0)}</li>
-          <li>Record quiz: ${data.quizBest != null ? data.quizBest + "/10" : "nessuno"} · piano maratona: ${data.planner?.planIds?.length ? data.planner.planIds.length + " titoli" : "nessuno"}</li>
+          <li>Record quiz: ${data.quizBest != null ? data.quizBest + "/10" : "nessuno"}${Object.keys(data.quizRecords || {}).length ? ` · ${Object.keys(data.quizRecords).length} record per categoria` : ""} · avviso uscite: ${esc(RELEASE_ALARMS[data.releaseAlarm] || RELEASE_ALARMS["giorno-prima"])} · piano maratona: ${data.planner?.planIds?.length ? data.planner.planIds.length + " titoli" : "nessuno"}</li>
           <li>Preferiti: ${data.personal.favTitles.length} titoli, ${data.personal.favChars.length} personaggi · da vedere: ${data.personal.watchlist.length} · voti: ${Object.keys(data.personal.ratings).length} · note: ${Object.keys(data.personal.notes).length}</li>
           ${data.exportedAt ? `<li class="muted">Backup creato il ${esc(new Date(data.exportedAt).toLocaleString("it-IT"))}</li>` : ""}
         </ul>
@@ -2460,7 +2681,7 @@ function initOffline() {
       await reg.update();
       if (m) m.textContent = reg.waiting || reg.installing
         ? "Nuova versione trovata: tocca «Aggiorna ora» nell'avviso in basso."
-        : "Sei già all'ultima versione (v7.11).";
+        : "Sei già all'ultima versione (v7.12).";
     } catch { if (m) m.textContent = "Non riesco a controllare ora: riprova con la connessione attiva."; }
   });
   $("#updateDismiss")?.addEventListener("click", () => { $("#updateBanner").hidden = true; });
@@ -2479,6 +2700,7 @@ function setSpoilerLevel(v) {
   ifRendered("timeline", renderTimeline); ifRendered("personaggi", renderCharacters);
   ifRendered("collegamenti", renderLinkList); ifRendered("percorsi", renderPath);
   ifRendered("altri", renderAltri); renderHome(); renderContinue(); renderDaily();
+  if (!quiz) renderQuiz();
   if (selectedGraphTitle && renderedViews.has("collegamenti")) selectGraphTitle(selectedGraphTitle);
 }
 function watchedMinutes() {
@@ -2491,42 +2713,132 @@ function watchedMinutes() {
   }
   return total;
 }
+/* v7.12 Pacchetto G tappa 3: statistiche personali ricche.
+   Solo dati veri di Andrea: le date mancanti non vengono inventate,
+   il ritmo usa solo le visioni con data e dichiara quante mancano. */
+/* Logica pura statistiche, provata dai test */
+function viewingRhythm(viewings, seenIds, now = new Date()) {
+  const seen = new Set(seenIds);
+  const dated = Object.entries(viewings || {})
+    .filter(([id, v]) => seen.has(id) && v && /^\d{4}-\d{2}-\d{2}$/.test(v.date || ""))
+    .map(([id, v]) => ({ id, date: v.date }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const dayMs = 86400000;
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const toUtc = d => { const [y, m, dd] = d.split("-").map(Number); return Date.UTC(y, m - 1, dd); };
+  const last30 = dated.filter(x => today - toUtc(x.date) >= 0 && today - toUtc(x.date) < 30 * dayMs).length;
+  const spanDays = dated.length >= 2
+    ? Math.round((toUtc(dated[dated.length - 1].date) - toUtc(dated[0].date)) / dayMs) : 0;
+  const perWeek = dated.length >= 2 && spanDays >= 7
+    ? Math.round(dated.length / (spanDays / 7) * 10) / 10 : null;
+  const months = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    months.push({ key, label: d.toLocaleDateString("it-IT", { month: "short" }),
+      count: dated.filter(x => x.date.startsWith(key)).length });
+  }
+  return { dated: dated.length, undated: seen.size - dated.length, last30, spanDays, perWeek, months,
+    first: dated[0]?.date || null, last: dated[dated.length - 1]?.date || null };
+}
+function ratingsDistribution(ratings) {
+  const dist = [0, 0, 0, 0, 0];
+  let sum = 0, count = 0;
+  for (const v of Object.values(ratings || {}))
+    if (Number.isInteger(v) && v >= 1 && v <= 5) { dist[v - 1]++; sum += v; count++; }
+  return { dist, count, average: count ? Math.round(sum / count * 10) / 10 : null };
+}
+/* Fine logica pura statistiche */
+function statBar(label, seen, total) {
+  const pct = total ? Math.round(seen / total * 100) : 0;
+  return `<div class="phase-stat stat-bar"><span>${esc(label)}</span>
+    <div class="progress-bar" role="progressbar" aria-label="${esc(label)}: ${seen} di ${total}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><div style="width:${pct}%"></div></div>
+    <span class="muted small">${seen}/${total} · ${pct}%</span></div>`;
+}
 function renderStats() {
   const box = $("#statsBox");
   if (!box) return;
-  const seenMcu = watchableMcu().filter(t => watched.has(t.id));
-  const films = seenMcu.filter(t => t.type === "Film").length;
+  const mcuList = watchableMcu();
+  const altriList = altri.filter(t => !isUpcoming(t));
+  const completoList = orderedTitles("completo", false);
+  const seenOf = list => list.filter(t => watched.has(t.id));
+  const seenMcu = seenOf(mcuList), seenAltri = seenOf(altriList), seenAll = seenOf(completoList);
+  const films = seenAll.filter(t => t.type === "Film").length;
   const seriesDone = TITLES.filter(t => ["Serie", "Animazione"].includes(t.type) && watched.has(t.id)).length;
   const epSeen = TITLES.filter(isEpisodic).reduce((s, t) => s + seenEpisodes(t), 0);
+  const remainingMin = completoList.filter(t => !watched.has(t.id))
+    .reduce((s, t) => s + (durationMin(t) || 0), 0);
   const phaseRows = PHASES.map(p => {
-    const titles = watchableMcu().filter(t => t.phase === p.phase);
-    const seen = titles.filter(t => watched.has(t.id)).length;
-    return { phase: p.phase, saga: p.saga, seen, total: titles.length, pct: titles.length ? Math.round(seen / titles.length * 100) : 0 };
+    const titles = mcuList.filter(t => t.phase === p.phase);
+    return { label: `Fase ${p.phase}`, seen: seenOf(titles).length, total: titles.length };
   });
-  const favPhase = [...phaseRows].sort((x, y) => y.pct - x.pct || y.seen - x.seen)[0];
   const sagaRows = [...new Set(PHASES.map(p => p.saga))].map(saga => {
-    const titles = watchableMcu().filter(t => t.saga === saga);
-    const seen = titles.filter(t => watched.has(t.id)).length;
-    return { saga, seen, total: titles.length, pct: titles.length ? Math.round(seen / titles.length * 100) : 0 };
+    const titles = mcuList.filter(t => t.saga === saga);
+    return { label: saga, seen: seenOf(titles).length, total: titles.length };
   });
-  const favSaga = [...sagaRows].sort((x, y) => y.pct - x.pct || y.seen - x.seen)[0];
+  const altriRows = [...new Set(altriList.map(t => t.group || "Altri universi"))].map(group => {
+    const titles = altriList.filter(t => (t.group || "Altri universi") === group);
+    return { label: group, seen: seenOf(titles).length, total: titles.length };
+  });
+  const rhythm = viewingRhythm(personal.viewings, seenAll.map(t => t.id));
+  const ratings = ratingsDistribution(personal.ratings);
+  const maxRating = Math.max(1, ...ratings.dist);
+  const rewatches = Object.values(personal.viewings).reduce((s, v) => s + (v.rewatches || 0), 0);
+  const badges = badgeDefs();
+  const badgesDone = badges.filter(b => b.done).length;
+  const records = quizRecords();
+  const recordRows = Object.entries(records)
+    .map(([key, r]) => { const [cat, diff] = key.split(":");
+      return `${QUIZ_CATEGORIES[cat]} ${QUIZ_DIFFICULTIES[diff].label}: <strong>${r.score}/${r.total}</strong>`; });
   const best = lsGet("um-quiz-best", null);
+  const fmtDate = d => new Date(d + "T12:00:00").toLocaleDateString("it-IT");
   box.innerHTML = `<h3>📊 Le tue statistiche</h3>
     <div class="stats-grid">
+      <div class="stat"><b>${seenMcu.length}/${mcuList.length}</b><span>titoli MCU visti</span></div>
+      <div class="stat"><b>${seenAltri.length}/${altriList.length}</b><span>Altri universi visti</span></div>
+      <div class="stat"><b>${seenAll.length}/${completoList.length}</b><span>Universo completo</span></div>
       <div class="stat"><b>${fmtDuration(watchedMinutes())}</b><span>tempo visto stimato</span></div>
-      <div class="stat"><b>${seenMcu.length}</b><span>titoli MCU visti</span></div>
+      <div class="stat"><b>${fmtDuration(remainingMin)}</b><span>tempo stimato per finire tutto</span></div>
       <div class="stat"><b>${films}</b><span>film visti</span></div>
       <div class="stat"><b>${seriesDone}</b><span>serie completate</span></div>
       <div class="stat"><b>${epSeen}</b><span>episodi segnati</span></div>
-      <div class="stat"><b>${best != null ? best + "/10" : "—"}</b><span>record quiz</span></div>
+      <div class="stat"><b>${badgesDone}/${badges.length}</b><span>traguardi sbloccati</span></div>
+      <div class="stat"><b>${personal.favTitles.length} · ${personal.favChars.length}</b><span>preferiti titoli · personaggi</span></div>
+      <div class="stat"><b>${personal.watchlist.length}</b><span>da vedere in lista</span></div>
+      <div class="stat"><b>${best != null ? best + "/10" : "—"}</b><span>miglior quiz (10 domande)</span></div>
     </div>
-    <p class="muted">${seenMcu.length ? `Fase più avanti: <strong>Fase ${favPhase.phase}</strong> (${favPhase.seen}/${favPhase.total}, ${favPhase.pct}%) · Saga più avanti: <strong>${esc(favSaga.saga)}</strong> (${favSaga.pct}%).` : "Segna il primo titolo come visto e qui compariranno fase e saga preferite."}</p>
-    <div class="phase-stats">${phaseRows.map(r => `
-      <div class="phase-stat"><span>Fase ${r.phase}</span>
-      <div class="progress-bar" role="progressbar" aria-label="Progresso Fase ${r.phase}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${r.pct}"><div style="width:${r.pct}%"></div></div>
-      <span class="muted small">${r.seen}/${r.total} · ${r.pct}%</span></div>`).join("")}</div>
-    <p class="muted small">Il tempo delle serie è stimato (~45 minuti a episodio) e conta anche gli episodi segnati uno a uno.</p>`;
+    <h4 class="stats-sub">Per fase e saga (MCU)</h4>
+    <div class="phase-stats">${phaseRows.map(r => statBar(r.label, r.seen, r.total)).join("")}
+      ${sagaRows.map(r => statBar(r.label, r.seen, r.total)).join("")}</div>
+    <h4 class="stats-sub">Altri universi, per gruppo</h4>
+    <div class="phase-stats">${altriRows.map(r => statBar(r.label, r.seen, r.total)).join("")}</div>
+    <h4 class="stats-sub">Il tuo ritmo</h4>
+    ${rhythm.dated
+      ? `<p class="muted">Visioni con data: <strong>${rhythm.dated}</strong>${rhythm.undated ? ` (${rhythm.undated} visti senza data non contano nel ritmo: non invento le date)` : ""}.
+        Ultimi 30 giorni: <strong>${rhythm.last30}</strong>.
+        ${rhythm.perWeek != null ? `Ritmo medio: <strong>circa ${String(rhythm.perWeek).replace(".", ",")} titoli a settimana</strong> dal ${fmtDate(rhythm.first)} al ${fmtDate(rhythm.last)}.` : "Servono almeno una settimana di date per stimare il ritmo medio."}
+        ${rewatches ? `Rivisioni segnate: <strong>${rewatches}</strong>.` : ""}</p>
+        <div class="phase-stats">${rhythm.months.map(m => {
+          const maxM = Math.max(1, ...rhythm.months.map(x => x.count));
+          return `<div class="phase-stat stat-bar"><span>${esc(m.label)}</span>
+            <div class="progress-bar" role="progressbar" aria-label="${esc(m.label)}: ${m.count} titoli" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(m.count / maxM * 100)}"><div style="width:${Math.round(m.count / maxM * 100)}%"></div></div>
+            <span class="muted small">${m.count} ${m.count === 1 ? "titolo" : "titoli"}</span></div>`;
+        }).join("")}</div>
+        <p class="muted small">Titoli con data di visione per mese (ultimi 6 mesi).</p>`
+      : `<p class="muted">Nessuna data di visione salvata: segna un titolo come visto (la data si salva da sola) o aggiungila nella scheda personale, e qui vedrai il tuo ritmo. Non invento date che non ci sono.</p>`}
+    <h4 class="stats-sub">I tuoi voti</h4>
+    ${ratings.count
+      ? `<p class="muted">Hai votato <strong>${ratings.count}</strong> ${ratings.count === 1 ? "titolo" : "titoli"}, media <strong>${String(ratings.average).replace(".", ",")}/5</strong>.</p>
+        <div class="phase-stats">${ratings.dist.map((n, i) =>
+          `<div class="phase-stat stat-bar"><span>${"★".repeat(i + 1)}</span>
+            <div class="progress-bar" role="progressbar" aria-label="Voto ${i + 1}: ${n} titoli" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(n / maxRating * 100)}"><div style="width:${Math.round(n / maxRating * 100)}%"></div></div>
+            <span class="muted small">${n} ${n === 1 ? "titolo" : "titoli"}</span></div>`).join("")}</div>`
+      : `<p class="muted">Nessun voto ancora: apri la scheda di un titolo e dai da 1 a 5 stelle nella scheda personale.</p>`}
+    ${recordRows.length ? `<h4 class="stats-sub">Record quiz per categoria</h4><p class="muted">${recordRows.join(" · ")}</p>` : ""}
+    <p class="muted small">Tempi stimati: serie a ~45 minuti a episodio (contano anche gli episodi segnati uno a uno), voci raggruppate a ~2 ore a film. I titoli in arrivo entrano nei conteggi quando escono.</p>`;
 }
+window.UM_STATS = { viewingRhythm, ratingsDistribution };
+
 document.addEventListener("click", e => {
   const ep = e.target.closest("[data-episode]");
   const all = e.target.closest("[data-episodes-all]");
@@ -2831,7 +3143,7 @@ function initPhase2() {
 
 /* ================= Fase 3 v6.0: ambiziose ================= */
 const UPCOMING = [
-  { title: "Avengers: Doomsday", date: "2026-12-16", label: "16 dicembre 2026", where: "Al cinema in Italia", note: "Grande film evento della Saga del Multiverso (negli USA dal 18 dicembre).", confirmed: true },
+  { title: "Avengers: Doomsday", id: "avengers-doomsday", date: "2026-12-16", label: "16 dicembre 2026", where: "Al cinema in Italia", note: "Grande film evento della Saga del Multiverso (negli USA dal 18 dicembre).", confirmed: true },
   { title: "Il vostro amichevole Spider-Man di quartiere — Stagione 2", date: "2027-01-13", label: "13 gennaio 2027", where: "Disney+", note: "Serie animata; la data è riportata da più fonti ma Disney+ non l'ha ancora elencata ufficialmente.", confirmed: false },
   { title: "Daredevil: Rinascita — Stagione 3", date: "2027-03-01", label: "Marzo 2027", where: "Disney+", note: "Finestra di uscita riportata dalle fonti; giorno esatto da confermare.", confirmed: false },
   { title: "Spider-Man: Beyond the Spider-Verse (Sony, altro universo)", date: "2027-06-18", label: "Giugno 2027", where: "Al cinema", note: "Film animato Sony fuori dall'MCU; le fonti riportano date diverse a giugno: da confermare.", confirmed: false },
@@ -2840,23 +3152,74 @@ const UPCOMING = [
   { title: "Ghost Rider (MCU)", date: "2028-07-28", label: "28 luglio 2028", where: "Al cinema", note: "Annunciato da Marvel Studios per l'estate 2028.", confirmed: true },
   { title: "Black Panther 3", date: "2028-12-15", label: "15 dicembre 2028", where: "Al cinema", note: "Terzo film su Black Panther, chiusura del 2028 Marvel.", confirmed: true },
 ];
-function icsFor(u) {
-  const dt = u.date.replace(/-/g, "");
-  const next = new Date(u.date + "T12:00:00Z");
-  next.setUTCDate(next.getUTCDate() + 1);
-  const dtEnd = next.toISOString().slice(0, 10).replace(/-/g, "");
-  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Universo Marvel//Uscite//IT",
-    "BEGIN:VEVENT", `UID:${dt}-${u.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}@universo-marvel`,
-    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").split(".")[0]}Z`,
-    `DTSTART;VALUE=DATE:${dt}`, `DTEND;VALUE=DATE:${dtEnd}`,
-    `SUMMARY:🎬 ${u.title}`, `DESCRIPTION:${u.where}. ${u.note} Data verificata il 13/12/2026: può cambiare.`,
-    "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", `DESCRIPTION:Domani esce ${u.title}`, "END:VALARM",
-    "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+/* v7.12 Pacchetto G tappa 3: promemoria uscite rifinito.
+   File calendario .ics con scelta dell'avviso (giorno prima alle
+   9:00, mattina stessa alle 9:00, o entrambi) e link alla scheda.
+   Niente notifiche push: senza server non si possono promettere,
+   dichiarato in Aiuto e nella sezione Uscite. */
+/* Logica pura .ics, provata dai test */
+const RELEASE_ALARMS = {
+  "giorno-prima": "Giorno prima (9:00)",
+  mattina: "Mattina stessa (9:00)",
+  entrambi: "Entrambi gli avvisi",
+};
+const sanitizeReleaseAlarm = v => RELEASE_ALARMS[v] ? v : "giorno-prima";
+const icsEscape = s => String(s ?? "").replace(/\\/g, "\\\\").replace(/;/g, "\\;")
+  .replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+function buildIcs(events, alarm, stamp, baseUrl) {
+  const mode = sanitizeReleaseAlarm(alarm);
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Universo Marvel//Uscite//IT",
+    "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+  for (const u of events) {
+    const dt = u.date.replace(/-/g, "");
+    const link = baseUrl + (u.id ? `#/timeline/titolo/${u.id}` : "#/uscite");
+    lines.push("BEGIN:VEVENT",
+      `UID:${dt}-${u.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}@universo-marvel`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART:${dt}T090000`, `DTEND:${dt}T100000`,
+      `SUMMARY:${icsEscape(`🎬 Esce ${u.title}`)}`,
+      `DESCRIPTION:${icsEscape(`${u.where}. ${u.note} Data verificata il 13/12/2026: può cambiare.${u.confirmed ? "" : " Data da confermare."} Scheda nella guida: ${link}`)}`,
+      `URL:${link}`);
+    if (mode === "giorno-prima" || mode === "entrambi")
+      lines.push("BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY",
+        `DESCRIPTION:${icsEscape(`Domani esce ${u.title} (${u.where})`)}`, "END:VALARM");
+    if (mode === "mattina" || mode === "entrambi")
+      lines.push("BEGIN:VALARM", "TRIGGER:PT0S", "ACTION:DISPLAY",
+        `DESCRIPTION:${icsEscape(`Oggi esce ${u.title} (${u.where})`)}`, "END:VALARM");
+    lines.push("END:VEVENT");
+  }
+  lines.push("END:VCALENDAR");
+  return lines.join("\r\n");
+}
+/* Fine logica pura .ics */
+let releaseAlarm = sanitizeReleaseAlarm(lsGet("um-release-alarm", "giorno-prima"));
+const upcomingFuture = () => UPCOMING.filter(u => dayDiff(u.date) >= 0);
+function downloadIcs(events, filename) {
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+  const baseUrl = location.origin + location.pathname;
+  const blob = new Blob([buildIcs(events, releaseAlarm, stamp, baseUrl)], { type: "text/calendar" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  const msg = $("#icsMsg");
+  if (msg) msg.textContent = `📅 File calendario creato con avviso: ${RELEASE_ALARMS[releaseAlarm].toLowerCase()}. Su iPhone aprilo e tocca «Aggiungi» in Calendario per salvare ${events.length === 1 ? "il promemoria" : `i ${events.length} promemoria`}. Se non si apre da solo, lo trovi nell'app File, in Download: toccalo lì.`;
 }
 function renderUpcoming() {
   const box = $("#upcomingList");
   if (!box) return;
-  box.innerHTML = UPCOMING.map((u, i) => {
+  const future = upcomingFuture();
+  const alarmSeg = `<div class="ics-tools">
+      <p class="quiz-label">Quando vuoi l'avviso in calendario?</p>
+      <div class="segmented quiz-seg" role="group" aria-label="Scelta avviso calendario">${Object.entries(RELEASE_ALARMS).map(([v, label]) =>
+        `<button class="seg ${v === releaseAlarm ? "active" : ""}" type="button" data-release-alarm="${v}" aria-pressed="${v === releaseAlarm}">${label}</button>`).join("")}</div>
+      ${future.length ? `<button class="btn btn-red" type="button" id="icsAll">📅 Aggiungi tutte le prossime uscite (${future.length}) al calendario</button>` : ""}
+      <p id="icsMsg" class="muted small" aria-live="polite"></p>
+    </div>`;
+  box.innerHTML = alarmSeg + (future.length ? future.map(u => {
+    const i = UPCOMING.indexOf(u);
     const when = releaseWhen(u.date);
     return `<article class="upcoming-card">
       <div class="upcoming-date"><strong>${esc(u.label)}</strong><span class="muted small">${when}</span></div>
@@ -2864,20 +3227,27 @@ function renderUpcoming() {
         <h3>${esc(u.title)} ${u.confirmed ? "" : `<span class="chip gold">data da confermare</span>`}</h3>
         <p><strong>Dove:</strong> ${esc(u.where)}</p>
         <p class="muted">${esc(u.note)}</p>
-        <button class="btn btn-ghost btn-small" data-ics="${i}">📅 Aggiungi al calendario (.ics)</button>
+        <div class="hero-cta upcoming-actions">
+          <button class="btn btn-ghost btn-small" data-ics="${i}">📅 Aggiungi al calendario (.ics)</button>
+          ${u.id && byId.has(u.id) ? `<button class="btn btn-ghost btn-small" data-open-title="${u.id}">Apri la scheda</button>` : ""}
+        </div>
       </div></article>`;
-  }).join("") + `<p class="muted small">Su iPhone il file .ics si apre in Calendario: tocca «Aggiungi» per salvare il promemoria con avviso il giorno prima. Se invece lo scarica, lo trovi nell'app File, in Download.</p>`;
+  }).join("") : `<p class="muted">Nessuna prossima uscita in elenco al momento.</p>`)
+    + `<p class="muted small">Il promemoria finisce nel <strong>Calendario del tuo iPhone</strong> (app Calendario), con l'avviso che hai scelto qui sopra. Le date possono cambiare: quelle «da confermare» non sono ancora ufficiali per l'Italia.</p>`;
+  $$("#upcomingList [data-release-alarm]").forEach(b => b.addEventListener("click", () => {
+    releaseAlarm = sanitizeReleaseAlarm(b.dataset.releaseAlarm);
+    lsSet("um-release-alarm", releaseAlarm);
+    renderUpcoming();
+  }));
+  $("#icsAll")?.addEventListener("click", () =>
+    downloadIcs(future, "prossime-uscite-marvel.ics"));
   $$("#upcomingList [data-ics]").forEach(b => b.addEventListener("click", () => {
     const u = UPCOMING[+b.dataset.ics];
-    const blob = new Blob([icsFor(u)], { type: "text/calendar" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = u.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase() + ".ics";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    downloadIcs([u], u.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase() + ".ics");
   }));
 }
+window.UM_ICS = { RELEASE_ALARMS, sanitizeReleaseAlarm, buildIcs, upcomingFuture };
+
 function checkReleaseReminder() {
   try {
     if (localStorage.getItem("um-notify") !== "1") return;

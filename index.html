@@ -24,7 +24,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.svg">
-<link rel="stylesheet" href="css/style.css?v=7.11">
+<link rel="stylesheet" href="css/style.css?v=7.12">
 </head>
 <body>
 <a class="skip" href="#main">Salta al contenuto</a>
@@ -395,7 +395,7 @@
 
   <!-- QUIZ -->
   <section id="view-quiz" class="view" hidden>
-    <div class="section-head big art-eroi"><h2>Quanto conosci l'MCU?</h2><p>10 domande su personaggi, fasi, ordine e collegamenti dei film e delle serie. Feedback immediato, niente spoiler pesanti. Il tuo miglior punteggio resta salvato su questo dispositivo.</p></div>
+    <div class="section-head big art-eroi"><h2>Quanto conosci l'MCU?</h2><p>Scegli <strong>categoria</strong> (Personaggi, Film e serie, Fasi e saghe, Collegamenti, Misto) e <strong>difficoltà</strong> (Facile, Normale, Difficile): fino a 10 domande dai dati della guida, con spiegazione dopo ogni risposta. Con la protezione spoiler attiva le domande usano solo i titoli che hai visto e il prossimo del percorso. Record separati per categoria e difficoltà, salvati e inclusi nel backup.</p></div>
     <div id="heroQuizBox" class="quiz-box hero-quiz"></div>
     <div class="section-head"><h2>Quiz di conoscenza</h2></div>
     <div id="quizBox" class="quiz-box"></div>
@@ -415,7 +415,7 @@
 
   <!-- PROSSIME USCITE -->
   <section id="view-uscite" class="view" hidden>
-    <div class="section-head big art-percorsi"><h2>Prossime uscite</h2><p>Date verificate il <strong>13 dicembre 2026</strong> su fonti pubbliche: le date possono cambiare, quelle segnate «da confermare» non sono ancora ufficiali per l'Italia. Puoi salvare un promemoria nel calendario del telefono con il file .ics.</p></div>
+    <div class="section-head big art-percorsi"><h2>Prossime uscite</h2><p>Date verificate il <strong>13 dicembre 2026</strong> su fonti pubbliche: le date possono cambiare, quelle segnate «da confermare» non sono ancora ufficiali per l'Italia. Puoi salvare un promemoria nel <strong>Calendario dell'iPhone</strong> con il file .ics, scegliendo l'avviso: giorno prima alle 9:00, mattina stessa alle 9:00, o entrambi. Puoi aggiungere una singola uscita o tutte insieme.</p></div>
     <div class="notify-box">
       <h3>🔔 Avvisi sulle uscite</h3>
       <p class="muted">Questa è una web app senza server: <strong>non può mandare notifiche push</strong> come le app dello store. Se attivi gli avvisi locali, quando apri l'app vicino a un'uscita ti mostro un promemoria (serve il permesso del browser; su iPhone funziona meglio con l'app aggiunta alla schermata Home). Il modo più affidabile resta il promemoria in calendario (.ics) qui sotto.</p>
@@ -444,6 +444,7 @@
     </div>
     <div class="section-head"><h2>Novità</h2><p>Cosa è cambiato, versione per versione.</p></div>
     <div class="changelog">
+      <article class="guide-card"><h3>v7.12 · Quiz, statistiche e promemoria</h3><p>Il quiz di conoscenza ora ha <strong>categorie</strong> (Personaggi, Film e serie, Fasi e saghe, Collegamenti, Misto) e <strong>difficoltà</strong> dichiarate (Facile, Normale, Difficile), con <strong>record separati</strong> salvati e nel backup. Con la protezione spoiler attiva le domande usano solo i titoli visti e il prossimo del percorso scelto: niente domande su titoli futuri. In Percorsi le <strong>statistiche</strong> sono più ricche: MCU, Altri universi e Universo completo, ore stimate dichiarate, fasi, saghe e gruppi, ritmo dalle tue date di visione vere (quelle mancanti non vengono inventate), voti, preferiti e traguardi. Nelle Prossime uscite il promemoria calendario (.ics) ti fa scegliere l'avviso — <strong>giorno prima alle 9:00, mattina stessa alle 9:00, o entrambi</strong> — per una singola uscita o per tutte insieme, con link alla scheda. Senza server <strong>non ci sono notifiche push</strong>: il Calendario dell'iPhone è il modo affidabile per non dimenticare un'uscita.</p></article>
       <article class="guide-card"><h3>v7.11 · Universo completo</h3><p>Nei Percorsi trovi <strong>Universo completo</strong>: tutti i <strong>90 titoli</strong> (MCU + Altri universi) in un unico ordine di uscita dichiarato — anno di prima uscita, voci raggruppate nell'anno del primo titolo, a parità di anno prima l'MCU. Prossimo passo evidenziato, progressi e tempo stimato unici; anche <strong>Continua a guardare</strong> può seguirlo, e «Visti fino a qui» resta sincronizzato con conferma e Annulla.</p></article>
       <article class="guide-card"><h3>v7.10 · Menu completo col pollice</h3><p>La barra inferiore mantiene le 5 scorciatoie e aggiunge <strong>☰ Tutte</strong>: si apre un foglio con <strong>tutte le 14 sezioni</strong> a griglia, icone ed etichette chiare, sezione attuale evidenziata e pulsanti grandi per il pollice. Quiz, Uscite, Traguardi, Confronto, Maratona, La mia lista e Aiuto non sono più nascosti. La schermata iniziale è più breve e non blocca i tocchi.</p></article>
       <article class="guide-card"><h3>v7.9 · Navigazione vera e offline completo</h3><p>Ogni sezione e scheda ha il suo <strong>indirizzo</strong> condivisibile: il tasto <strong>indietro</strong> chiude le schede e torna alla sezione precedente, ricaricando <strong>resti sul posto</strong> con filtri e «Mostra altri» ripristinati. Offline le <strong>111 illustrazioni principali</strong> (circa 11 MB, limite 140) si preparano in sottofondo rispettando il risparmio dati, con avviso «Sei offline» e segnaposto chiaro se qualcosa manca. La nuova versione aspetta il tuo tocco su <strong>Aggiorna ora</strong>, senza attivarsi a metà sessione.</p></article>
@@ -467,6 +468,7 @@
     <div class="cards-3">
       <article class="guide-card"><h3>Da dove inizio?</h3><p>Se è la prima volta, segui l'<strong>ordine di uscita</strong> nei Percorsi: è quello pensato dagli autori.</p></article>
       <article class="guide-card"><h3>Come evito gli spoiler?</h3><p>Tocca <strong>⚙ Impostazioni</strong> in alto e imposta <strong>Spoiler: Nessuno</strong>. Sinossi, collegamenti e post-credit restano nascosti finché non li sblocchi tu.</p></article>
+      <article class="guide-card"><h3>Come non dimentico una prossima uscita?</h3><p>Vai in <strong>Prossime uscite</strong>, scegli l'avviso (giorno prima alle 9:00, mattina stessa alle 9:00, o entrambi) e tocca <strong>Aggiungi al calendario (.ics)</strong> — per una singola uscita o per tutte insieme. Su iPhone apri il file e tocca <strong>Aggiungi</strong> in Calendario; se non si apre da solo, lo trovi nell'app <strong>File, in Download</strong>. Questa guida non ha un server, quindi <strong>non può mandare notifiche push</strong>: il promemoria in Calendario è il modo affidabile.</p></article>
       <article class="guide-card"><h3>Come cambio tema chiaro o scuro?</h3><p>Tocca <strong>⚙ Impostazioni</strong> in alto, poi <strong>☀️ Chiaro</strong>, <strong>🌙 Scuro</strong> o <strong>📱 Automatico</strong>. Automatico segue il tuo iPhone: se la sera il telefono diventa scuro, anche la guida diventa scura da sola.</p></article>
       <article class="guide-card"><h3>Cosa significano gli avvisi contenuti?</h3><p><strong>🕯️ Spiritismo esplicito</strong>: riti, sedute/evocazioni, medium, culti o patti oscuri presenti in modo esplicito. <strong>🔮 Temi occulti o spirituali</strong>: stregoneria, libri di magia oscura, resurrezione mistica o piano ancestrale. La magia fantasy ordinaria (supereroi, Asgard, cosmico) da sola non ha etichetta. Da ⚙ Impostazioni puoi spegnere gli avvisi o nascondere i titoli con spiritismo esplicito.</p></article>
       <article class="guide-card"><h3>Le illustrazioni sono ufficiali?</h3><p>No: sono <strong>originali</strong>, create per questa guida fan. Nessun poster, logo o fotogramma ufficiale.</p></article>
@@ -486,7 +488,7 @@
   <div class="footer-logo"><img data-raster="assets/logo.webp.b64" alt="" loading="lazy" width="512" height="512"><div class="hero-wordmark"><span>UNIVERSO <strong>MARVEL</strong></span><small>FILM &amp; SERIE</small></div></div>
   <p><strong>Universo Marvel — Film &amp; Serie</strong> è un progetto fan non ufficiale, gratuito e senza pubblicità. Non è affiliato a Marvel, Disney o Sony. Tutti i nomi di personaggi e titoli appartengono ai rispettivi proprietari. Testi e illustrazioni dipinte di questa guida sono originali, creati per Andrea; nessun poster, logo, fotogramma o artwork ufficiale è utilizzato.</p>
   <p><button class="linklike" data-nav="aiuto">Aiuto, installazione iPhone e novità →</button></p>
-  <p class="muted">Copertura: film MCU e serie Disney+ usciti fino a dicembre 2026, più i principali titoli Marvel di altri universi. I titoli futuri sono segnati “in arrivo” solo se annunciati con data. <span id="buildMarker">v7.11 · Universo completo: tutti i 90 titoli in un unico percorso</span></p>
+  <p class="muted">Copertura: film MCU e serie Disney+ usciti fino a dicembre 2026, più i principali titoli Marvel di altri universi. I titoli futuri sono segnati “in arrivo” solo se annunciati con data. <span id="buildMarker">v7.12 · Quiz per categoria, statistiche e promemoria uscite</span></p>
 </footer>
 
 <nav class="bottomnav" aria-label="Navigazione rapida">
@@ -555,6 +557,6 @@
 <script src="js/data-titles.js"></script>
 <script src="js/data-people.js"></script>
 <script src="js/art.js"></script>
-<script src="js/app.js?v=7.11"></script>
+<script src="js/app.js?v=7.12"></script>
 </body>
 </html>
