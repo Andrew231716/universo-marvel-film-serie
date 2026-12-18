@@ -31,11 +31,143 @@ function releaseWhen(dateStr, now = new Date()) {
 const isUpcoming = (t, now = new Date()) =>
   !!t.upcoming && (!t.releaseDate || dayDiff(t.releaseDate, now) > 0);
 const upcomingMcu = () => mcu.filter(t => isUpcoming(t));
+/* ---------- v7.7 Pacchetto D: avvisi contenuti ----------
+   Criterio prudente, dichiarato in Aiuto: «Spiritismo esplicito» solo
+   quando riti, sedute/evocazioni, medium, culti o patti oscuri sono
+   presenti in modo esplicito nella storia. «Temi occulti o spirituali»
+   per stregoneria, Darkhold, resurrezione mistica, piano ancestrale e
+   simili senza sedute esplicite. La magia fantasy ordinaria (Doctor
+   Strange, Wanda come supereroina, dèi di Asgard, cosmico) NON viene
+   etichettata da sola: conta come vengono usati riti e invocazioni.
+   «Da verificare» per titoli recenti/futuri non verificati nella guida:
+   meglio dichiarare l'incertezza che inventare scene. Motivi brevi,
+   senza rivelare esiti. */
+const CONTENT_WARNING_LEVELS = {
+  esplicito: { label: "Spiritismo esplicito", icon: "🕯️" },
+  occulti: { label: "Temi occulti o spirituali", icon: "🔮" },
+  incerto: { label: "Contenuti da verificare", icon: "❔" },
+};
+const CONTENT_WARNINGS = {
+  "wandavision": ["occulti", "Stregoneria, rune e un libro di magia oscura."],
+  "moon-knight": ["esplicito", "Culto e rituali legati a divinità egizie."],
+  "multiverse-madness": ["esplicito", "Stregoneria, libro di magia oscura ed evocazioni."],
+  "werewolf-by-night": ["esplicito", "Cerimonia occulta di caccia ai mostri e licantropo."],
+  "agatha-all-along": ["esplicito", "Congrega di streghe, rituale e divinazione."],
+  "ironheart": ["esplicito", "Un patto oscuro è al centro della storia."],
+  "echo": ["occulti", "Visioni e legame spirituale con gli antenati."],
+  "black-panther": ["occulti", "Rito ancestrale e piano degli antenati."],
+  "wakanda-forever": ["occulti", "Rito ancestrale e piano degli antenati."],
+  "eyes-of-wakanda": ["incerto", "Titolo recente: contenuti spirituali non ancora verificati nella guida."],
+  "what-if-s1": ["occulti", "In alcuni episodi: evocazioni, magia oscura e morti viventi."],
+  "what-if-s2": ["occulti", "In alcuni episodi: magia oscura e temi soprannaturali."],
+  "what-if-s3": ["occulti", "In alcuni episodi: stregoneria e temi soprannaturali."],
+  "marvel-zombies": ["occulti", "Morti viventi e magia oscura."],
+  "no-way-home": ["occulti", "Un incantesimo rituale ha conseguenze sul multiverso."],
+  "doctor-strange": ["occulti", "Magia rituale e invocazione di un'entità di un'altra dimensione."],
+  "shang-chi": ["occulti", "Creature mistiche e un'entità che assorbe le anime."],
+  "wonder-man": ["incerto", "Titolo recente: contenuti non ancora verificati nella guida."],
+  "daredevil-born-again-s2": ["incerto", "Stagione recente: contenuti non ancora verificati nella guida."],
+  "punisher-one-last-kill": ["incerto", "Titolo recente: contenuti non ancora verificati nella guida."],
+  "spider-man-brand-new-day": ["incerto", "Titolo recente: contenuti non ancora verificati nella guida."],
+  "visionquest": ["incerto", "Titolo recente: contenuti non ancora verificati nella guida."],
+  "avengers-doomsday": ["incerto", "Dettagli non verificati nella guida: controlla prima di guardarlo."],
+  "daredevil-netflix": ["occulti", "In alcune stagioni: resurrezione mistica e culto della Mano."],
+  "iron-fist": ["occulti", "Misticismo, culto della Mano e resurrezione."],
+  "defenders": ["esplicito", "Rituale di resurrezione della Mano."],
+  "agents-of-shield": ["esplicito", "In alcune stagioni: Darkhold, Ghost Rider e temi demoniaci."],
+  "x-men-fox": ["occulti", "In alcuni film: culto, possessione e temi soprannaturali."],
+  "x-men-97": ["occulti", "In alcuni episodi: temi demoniaci e soprannaturali."],
+  "blade-trilogia": ["esplicito", "Vampiri, occultismo e rituale di evocazione."],
+  "x-men-animata": ["occulti", "In alcuni episodi: temi soprannaturali."],
+  "ghost-rider-film": ["esplicito", "Patto col diavolo e spiriti della vendetta."],
+  "daredevil-elektra-film": ["occulti", "Resurrezione e misticismo marziale."],
+  "sony-villain": ["occulti", "In alcuni film: vampiro e precognizione."],
+  "runaways": ["esplicito", "Rituali sacrificali segreti."],
+  "cloak-dagger": ["esplicito", "Rituali e spiriti loa nella storia."],
+  "legion": ["occulti", "Piano astrale e presenza che possiede la mente."],
+};
+const CHAR_CONTENT_WARNINGS = {
+  "agatha-harkness": ["esplicito", "Strega legata a congreghe, rituali e divinazione."],
+  "marc-spector": ["esplicito", "Legato a un culto e a una divinità egizia."],
+  "wanda-maximoff": ["occulti", "Stregoneria e libro di magia oscura in alcuni titoli."],
+  "stephen-strange": ["occulti", "Magia rituale fantasy; in alcuni titoli evocazioni."],
+  "riri-williams": ["occulti", "La sua serie ruota intorno a un patto oscuro."],
+  "maya-lopez": ["occulti", "Legame spirituale con gli antenati."],
+  "t-challa": ["occulti", "Rito ancestrale del Wakanda."],
+  "shuri": ["occulti", "Rito ancestrale del Wakanda."],
+  "danny-rand": ["occulti", "Misticismo e culto della Mano."],
+  "matt-murdock": ["occulti", "In alcune serie: resurrezione mistica della Mano."],
+  "simon-williams": ["incerto", "Personaggio recente: contenuti non ancora verificati nella guida."],
+};
+/* Predefiniti: avvisi accesi (Andrea vuole saperlo prima), nascondi
+   spento (nessun titolo sparisce senza una sua scelta). */
+let showContentWarnings = (() => { try { return typeof localStorage === "undefined" || localStorage.getItem("um-content-warnings") !== "0"; } catch { return true; } })();
+let hideExplicitContent = (() => { try { return typeof localStorage !== "undefined" && localStorage.getItem("um-hide-explicit") === "1"; } catch { return false; } })();
+const contentWarning = t => {
+  const w = t && CONTENT_WARNINGS[t.id];
+  return w ? { level: w[0], reason: w[1], ...CONTENT_WARNING_LEVELS[w[0]] } : null;
+};
+const charContentWarning = c => {
+  const w = c && CHAR_CONTENT_WARNINGS[c.id];
+  return w ? { level: w[0], reason: w[1], ...CONTENT_WARNING_LEVELS[w[0]] } : null;
+};
+const isExplicitContent = t => contentWarning(t)?.level === "esplicito";
+const visibleContent = list => hideExplicitContent ? list.filter(t => !isExplicitContent(t)) : list;
+const hiddenExplicitCount = list => hideExplicitContent ? list.filter(isExplicitContent).length : 0;
+const hiddenNote = n => n ? ` · ${n} ${n === 1 ? "titolo nascosto" : "titoli nascosti"} dal filtro spiritismo esplicito` : "";
+function contentWarningHtml(t) {
+  const w = contentWarning(t);
+  if (!w || !showContentWarnings) return "";
+  return `<p class="content-warning cw-${w.level}" role="note"><strong>${w.icon} ${esc(w.label)}:</strong> ${esc(w.reason)}</p>`;
+}
+function contentWarningChip(t) {
+  const w = contentWarning(t);
+  if (!w || !showContentWarnings) return "";
+  return `<span class="chip content-chip cw-${w.level}">${w.icon} ${esc(w.label)}</span>`;
+}
+function charWarningHtml(c) {
+  const w = charContentWarning(c);
+  if (!w || !showContentWarnings) return "";
+  return `<p class="content-warning cw-${w.level}" role="note"><strong>${w.icon} ${esc(w.label)}:</strong> ${esc(w.reason)}</p>`;
+}
+const contentWarningText = t => {
+  const w = contentWarning(t);
+  return w && showContentWarnings ? ` · ${w.icon} ${w.label}` : "";
+};
+function refreshContentUI() {
+  ["timeline", "percorsi", "altri"].forEach(resetPage);
+  renderHome(); renderContinue(); renderDaily();
+  ifRendered("timeline", renderTimeline);
+  ifRendered("personaggi", renderCharacters);
+  ifRendered("percorsi", () => { renderPath(); updateProgress(); renderStats(); });
+  ifRendered("fasi", renderPhases);
+  ifRendered("altri", renderAltri);
+  ifRendered("mia-lista", renderMyList);
+  ifRendered("planner", () => renderPlannerSaved());
+  if (currentModalTitle && !$("#modal").hidden) openTitle(currentModalTitle);
+  else if (currentModalChar && !$("#modal").hidden) openCharacter(currentModalChar);
+  renderSearch($("#globalSearch").value || "");
+}
+function setContentPrefs(show, hide) {
+  showContentWarnings = !!show; hideExplicitContent = !!hide;
+  try {
+    localStorage.setItem("um-content-warnings", showContentWarnings ? "1" : "0");
+    localStorage.setItem("um-hide-explicit", hideExplicitContent ? "1" : "0");
+  } catch {}
+  const a = $("#contentWarningsToggle"), b = $("#hideExplicitToggle");
+  if (a) a.checked = showContentWarnings;
+  if (b) b.checked = hideExplicitContent;
+  refreshContentUI();
+}
 const countsLabel = () => {
-  const guardabili = mcu.length - upcomingMcu().length, arrivo = upcomingMcu().length;
-  return arrivo
+  const arrivo = upcomingMcu().length;
+  const guardabiliRaw = mcu.length - arrivo;
+  const hidden = hiddenExplicitCount(mcu.filter(t => !isUpcoming(t)));
+  const guardabili = guardabiliRaw - hidden;
+  const base = arrivo
     ? `${guardabili} titoli MCU guardabili + ${arrivo} in arrivo · ${TITLES.length} in totale con Altri universi`
     : `${guardabili} titoli MCU guardabili · ${TITLES.length} in totale con Altri universi`;
+  return base + hiddenNote(hidden);
 };
 
 const store = {
@@ -61,6 +193,7 @@ let spoilerOn = spoilerLevel === "completi";
 const spoilerNone = () => spoilerLevel === "nessuno";
 let textSize = (() => { try { const v = localStorage.getItem("um-text-size"); return ["piccolo", "normale", "grande"].includes(v) ? v : "normale"; } catch { return "normale"; } })();
 function applyTextSize() { document.documentElement.dataset.text = textSize; }
+
 let episodes = (() => { try { const o = JSON.parse(localStorage.getItem("um-episodes") || "{}"); return (o && typeof o === "object" && !Array.isArray(o)) ? o : {}; } catch { return {}; } })();
 function saveEpisodes() { try { localStorage.setItem("um-episodes", JSON.stringify(episodes)); } catch {} }
 function episodeCount(t) {
@@ -266,6 +399,7 @@ function metaChips(t) {
   else bits.push(`<span class="chip gold">Altri universi</span>`);
   if (t.duration && t.duration !== "—") bits.push(`<span class="chip dark">${esc(t.duration)}</span>`);
   if (isUpcoming(t)) bits.push(`<span class="upcoming-tag">In arrivo</span>`);
+  const cw = contentWarningChip(t); if (cw) bits.push(cw);
   return bits.join("");
 }
 function watchedBtn(t) {
@@ -286,6 +420,7 @@ function titleCard(t, posLabel, context = "scheda") {
     <h3>${esc(t.title)}</h3>
     ${t.original && norm(t.original) !== norm(t.title) ? `<div class="orig">${esc(t.original)}</div>` : ""}
     <div class="meta">${metaChips(t)}</div>
+    ${contentWarningHtml(t)}
     <p>${esc(synopsisText(t))}</p>
     <p class="why"><strong>Perché conta:</strong> ${esc(whyText(t))}</p>
     ${isEpisodic(t) ? `<p class="muted small">Episodi visti: ${seenEpisodes(t)}/${episodeCount(t)}</p>` : ""}
@@ -346,7 +481,9 @@ function renderTimeline() {
     if (d == null) return false;
     return dur === "brevi" ? d <= 120 : dur === "medi" ? (d > 120 && d <= 180) : d > 180;
   };
-  let list = [...mcu].sort((a, b) => a[order] - b[order]);
+  const rawList = [...mcu].sort((a, b) => a[order] - b[order]);
+  const hiddenN = hiddenExplicitCount(rawList);
+  let list = visibleContent(rawList);
   list = list.filter(t =>
     (!phase || t.phase === +phase) && (!type || t.type === type) &&
     (!onlyNew || !watched.has(t.id)) && durOk(t) &&
@@ -356,7 +493,7 @@ function renderTimeline() {
     (!minRating || (personal.ratings[t.id] || 0) >= minRating) &&
     (!q || norm(t.title + " " + (t.original || "")).includes(q)));
   updateTimelineFilterCount();
-  $("#timelineCount").textContent = `${list.length} titoli · ${order === "release" ? "ordine di uscita" : "ordine cronologico nella storia"} · ${countsLabel()}`;
+  $("#timelineCount").textContent = `${list.length} titoli · ${order === "release" ? "ordine di uscita" : "ordine cronologico nella storia"} · ${countsLabel()}${hiddenN && list.length ? "" : hiddenNote(hiddenN)}`;
   $("#timelineList").innerHTML = pageSlice("timeline", list).map((t, i) => `
     <div class="t-item">
       <div class="t-badge" style="background:${esc(t.color || "#e62429")}">${i + 1}<small>${t.year}</small></div>
@@ -383,7 +520,7 @@ function charCard(c) {
     <span class="char-body">
     <h3>${esc(c.name)}</h3>
     ${c.alias ? `<div class="alias">${esc(c.alias)}</div>` : ""}
-    <div class="meta"><span class="chip ${c.role === "Villain" ? "red" : c.role === "Eroe" ? "blue" : "dark"}">${esc(c.role)}</span><span class="chip dark">${esc(c.group)}</span>${personal.favChars.includes(c.id) ? `<span class="chip gold">★ Preferito</span>` : ""}</div>
+    <div class="meta"><span class="chip ${c.role === "Villain" ? "red" : c.role === "Eroe" ? "blue" : "dark"}">${esc(c.role)}</span><span class="chip dark">${esc(c.group)}</span>${personal.favChars.includes(c.id) ? `<span class="chip gold">★ Preferito</span>` : ""}${(() => { const w = charContentWarning(c); return w && showContentWarnings ? `<span class="chip content-chip cw-${w.level}">${w.icon} ${esc(w.label)}</span>` : ""; })()}</div>
     <p>${esc(powersText(c))}</p>
     <p class="muted small">Prima apparizione: ${esc(c.firstLabel)}</p>
     </span>
@@ -494,7 +631,9 @@ function renderLinkList() {
 /* ---------- Fasi ---------- */
 function renderPhases() {
   $("#phaseList").innerHTML = PHASES.map(p => {
-    const titles = mcu.filter(t => t.phase === p.phase).sort((a, b) => a.release - b.release);
+    const rawTitles = mcu.filter(t => t.phase === p.phase).sort((a, b) => a.release - b.release);
+    const hiddenN = hiddenExplicitCount(rawTitles);
+    const titles = visibleContent(rawTitles);
     const guardabili = titles.filter(t => !isUpcoming(t));
     const seen = guardabili.filter(t => watched.has(t.id)).length;
     const strip = titles.slice(0, 8).map(t => leadChars(t)[0]).filter(Boolean)
@@ -505,13 +644,13 @@ function renderPhases() {
       <span class="chip ${p.phase <= 3 ? "red" : "blue"}">${esc(p.saga)}</span>
       <h3>Fase ${p.phase} — ${esc(p.name.replace(/^Fase \d+\s*[—-]?\s*/, ""))} <span class="muted" style="font-size:.9rem">${esc(p.years)}</span></h3>
       <p><strong>Obiettivo:</strong> ${esc(p.goal)}</p><p class="muted">${esc(p.summary)}</p>
-      <p class="muted small">${guardabili.length} titoli guardabili${titles.length > guardabili.length ? ` + ${titles.length - guardabili.length} in arrivo` : ""} · ${seen} visti</p>
+      <p class="muted small">${guardabili.length} titoli guardabili${titles.length > guardabili.length ? ` + ${titles.length - guardabili.length} in arrivo` : ""} · ${seen} visti${hiddenNote(hiddenN)}</p>
       <div class="phase-actions">
         <button class="bulk-btn" type="button" data-bulk-phase="${p.phase}" data-bulk-mark="1" ${seen === guardabili.length ? "disabled" : ""}>✓✓ Segna Fase ${p.phase} come vista</button>
         <button class="bulk-btn" type="button" data-bulk-phase="${p.phase}" data-bulk-mark="0" ${seen === 0 ? "disabled" : ""}>Segna Fase ${p.phase} come non vista</button>
       </div>
       <div class="phase-titles">${titles.map(t =>
-        `<button data-open-title="${t.id}" class="${watched.has(t.id) ? "done" : ""}">${watched.has(t.id) ? "✓ " : ""}${esc(t.title)} (${t.year})</button>`).join("")}</div>
+        `<button data-open-title="${t.id}" class="${watched.has(t.id) ? "done" : ""}">${watched.has(t.id) ? "✓ " : ""}${esc(t.title)} (${t.year})${contentWarningText(t)}</button>`).join("")}</div>
     </article>`;
   }).join("");
 }
@@ -543,8 +682,10 @@ function syncPathTabs() {
   $("#pathCharacter").hidden = currentPath !== "personaggio";
 }
 function renderPath() {
-  $("#pathIntro").textContent = PATH_INFO[currentPath];
-  const list = pathTitles();
+  const rawList = pathTitles();
+  const hiddenN = hiddenExplicitCount(rawList);
+  $("#pathIntro").textContent = PATH_INFO[currentPath] + (hiddenN ? ` ${hiddenN} ${hiddenN === 1 ? "titolo è nascosto" : "titoli sono nascosti"} dal filtro spiritismo esplicito (⚙ Impostazioni).` : "");
+  const list = visibleContent(rawList);
   $("#pathList").innerHTML = pageSlice("percorsi", list).map((t, i) => `
     <li class="${watched.has(t.id) ? "done" : ""}">
       <span class="path-num">${watched.has(t.id) ? "✓" : i + 1}</span>
@@ -552,6 +693,7 @@ function renderPath() {
       <div class="path-main">
         <button class="title-link" data-open-title="${t.id}">${esc(t.title)}</button>
         <div class="meta">${metaChips(t)}</div>
+        ${contentWarningHtml(t)}
         <p class="muted" style="margin:0">${esc(whyText(t))}</p>
       </div>
       <div class="path-actions">${watchedBtn(t)}${bulkUntilBtn(t, "percorsi")}</div>
@@ -559,8 +701,10 @@ function renderPath() {
   $("#pathMore").innerHTML = moreHtml("percorsi", list.length);
 }
 function updateProgress() {
-  const total = mcu.filter(t => !isUpcoming(t)).length;
-  const seen = mcu.filter(t => watched.has(t.id)).length;
+  const raw = mcu.filter(t => !isUpcoming(t));
+  const visible = visibleContent(raw);
+  const total = visible.length;
+  const seen = visible.filter(t => watched.has(t.id)).length;
   const pct = total ? Math.round(seen / total * 100) : 0;
   $("#progressText").textContent = `${seen} di ${total} titoli MCU guardabili visti (${pct}%)`;
   $("#progressSub").textContent = (seen === 0 ? " — segna il primo titolo per iniziare!" :
@@ -571,9 +715,11 @@ function updateProgress() {
 
 /* ---------- Altri universi ---------- */
 function renderAltri() {
-  const list = [...altri].sort((a, b) => a.release - b.release);
+  const rawList = [...altri].sort((a, b) => a.release - b.release);
+  const hiddenN = hiddenExplicitCount(rawList);
+  const list = visibleContent(rawList);
   const count = $("#altriCount");
-  if (count) count.textContent = `${list.length} voci fuori dalla timeline principale, divise per gruppo con l'ordine consigliato. Separate dall'MCU per non confonderti.`;
+  if (count) count.textContent = `${list.length} voci fuori dalla timeline principale, divise per gruppo con l'ordine consigliato. Separate dall'MCU per non confonderti.${hiddenNote(hiddenN)}`;
   const slice = pageSlice("altri", list);
   let lastGroup = null;
   $("#altriList").innerHTML = slice.map(t => {
@@ -735,7 +881,7 @@ function episodesHtml(t) {
 function miniTitleButtons(ids) {
   const list = (ids || []).map(id => byId.get(id)).filter(Boolean);
   return list.length
-    ? `<div class="mini-list">${list.map(t => `<button data-open-title="${t.id}"><span class="mini-thumb">${ART.cover(t, leadChars(t)[0])}</span><span>${esc(t.title)} <span class="muted">(${t.year})</span></span></button>`).join("")}</div>`
+    ? `<div class="mini-list">${list.map(t => `<button data-open-title="${t.id}"><span class="mini-thumb">${ART.cover(t, leadChars(t)[0])}</span><span>${esc(t.title)} <span class="muted">(${t.year})</span>${contentWarningText(t)}</span></button>`).join("")}</div>`
     : `<p class="muted">—</p>`;
 }
 function miniCharButtons(list, labelFn) {
@@ -753,6 +899,7 @@ function openTitle(id) {
     <h2 id="modalTitle" class="modal-title">${esc(t.title)}</h2>
     ${t.original && norm(t.original) !== norm(t.title) ? `<div class="orig muted">${esc(t.original)}</div>` : ""}
     <div class="meta">${metaChips(t)}<span class="chip dark">${esc(t.saga)}</span></div>
+    ${contentWarningHtml(t)}
     <div class="detail-box where-box"><h4>📺 Dove guardarlo in Italia</h4>
       <p>${esc(watchWhere(t))}</p>
       ${watchLinksHtml(t)}
@@ -796,6 +943,7 @@ function openCharacter(id) {
         <h2 id="modalTitle">${esc(c.name)}</h2>
         ${c.alias ? `<div class="char-hero-alias">${esc(c.alias)}</div>` : ""}
         <div class="meta"><span class="chip ${c.role === "Villain" ? "red" : "blue"}">${esc(c.role)}</span><span class="chip dark">${esc(c.group)}</span></div>
+        ${charWarningHtml(c)}
         <p class="muted small">Illustrazione originale, non ufficiale.</p>
         <button class="btn btn-ghost btn-small" data-fav-char="${c.id}" aria-pressed="${personal.favChars.includes(c.id)}">${personal.favChars.includes(c.id) ? "★ Personaggio preferito" : "☆ Segna come preferito"}</button>
       </div>
@@ -814,7 +962,8 @@ function openCharacter(id) {
       <button class="seg ${charOrder === "release" ? "active" : ""}" data-char-order="release">Ordine di uscita</button>
       <button class="seg ${charOrder === "chrono" ? "active" : ""}" data-char-order="chrono">Ordine cronologico</button>
     </div>
-    <ol class="path-list char-watch">${charWatchList(c).map((t, i) => `
+    ${hiddenExplicitCount(charWatchList(c)) ? `<p class="muted small">${hiddenExplicitCount(charWatchList(c))} titoli con spiritismo esplicito sono nascosti dal filtro (⚙ Impostazioni).</p>` : ""}
+    <ol class="path-list char-watch">${visibleContent(charWatchList(c)).map((t, i) => `
       <li class="${watched.has(t.id) ? "done" : ""}"><span class="path-num">${watched.has(t.id) ? "✓" : i + 1}</span>
       <span class="path-cover">${ART.cover(t, leadChars(t)[0])}</span>
       <div class="path-main"><button class="title-link" data-open-title="${t.id}">${esc(t.title)}</button>
@@ -838,21 +987,23 @@ function openSearch() { $("#searchOverlay").hidden = false; $("#globalSearch").v
 function renderSearch(q) {
   const nq = norm(q);
   const hit = txt => !nq || norm(txt).includes(nq);
-  const titles = TITLES.filter(t => hit(t.title + " " + (t.original || "") + " " + (spoilerNone() ? "" : t.synopsis))).slice(0, 8);
+  const titles = visibleContent(TITLES.filter(t => hit(t.title + " " + (t.original || "") + " " + (spoilerNone() ? "" : t.synopsis)))).slice(0, 8);
+  const hiddenSearchN = hideExplicitContent ? TITLES.filter(t => isExplicitContent(t) && hit(t.title + " " + (t.original || ""))).length : 0;
   const chars = CHARACTERS.filter(c => hit(c.name + " " + (c.alias || "") + " " + c.group)).slice(0, 8);
-  const links = !nq ? [] : LINKS.filter(l => {
+  const links = !nq ? [] : LINKS.filter(l => !(hideExplicitContent && (isExplicitContent(byId.get(l.from)) || isExplicitContent(byId.get(l.to))))).filter(l => {
     const a = byId.get(l.from), b = byId.get(l.to);
     const base = `${a?.title || ""} ${b?.title || ""} ${l.type}`;
     return hit(spoilerNone() ? base : base + " " + l.label + (spoilerOn ? " " + l.explain : ""));
   }).slice(0, 6);
-  const postCredits = !nq ? [] : TITLES.filter(t => t.postCredit?.has && hit(t.title + " post-credit " + t.postCredit.importance + (spoilerOn ? " " + (t.postCredit.note || "") : ""))).slice(0, 6);
-  const where = !nq ? [] : TITLES.filter(t => hit(t.title + " " + watchWhere(t))).slice(0, 6);
+  const postCredits = !nq ? [] : visibleContent(TITLES.filter(t => t.postCredit?.has && hit(t.title + " post-credit " + t.postCredit.importance + (spoilerOn ? " " + (t.postCredit.note || "") : "")))).slice(0, 6);
+  const where = !nq ? [] : visibleContent(TITLES.filter(t => hit(t.title + " " + watchWhere(t)))).slice(0, 6);
   const titleHit = (t, sub) => `<button class="search-hit" data-search-title="${t.id}"><span class="search-thumb">${ART.cover(t, leadChars(t)[0])}</span><span><strong>${esc(t.title)}</strong><br><span class="muted small">${esc(sub)}</span></span></button>`;
   $("#searchResults").innerHTML =
     (titles.length ? `<h4 class="muted">Titoli</h4>` + titles.map(t =>
-      titleHit(t, `${t.type} · ${t.year}${t.phase ? " · Fase " + t.phase : " · Altri universi"}${personal.favTitles.includes(t.id) ? " · ★ preferito" : ""}${personal.ratings[t.id] ? " · mio voto " + personal.ratings[t.id] + "/5" : ""}`)).join("") : "") +
+      titleHit(t, `${t.type} · ${t.year}${t.phase ? " · Fase " + t.phase : " · Altri universi"}${personal.favTitles.includes(t.id) ? " · ★ preferito" : ""}${personal.ratings[t.id] ? " · mio voto " + personal.ratings[t.id] + "/5" : ""}${contentWarningText(t)}`)).join("") : "") +
+    (hiddenSearchN ? `<p class="muted small">🕯️ ${hiddenSearchN} ${hiddenSearchN === 1 ? "titolo con spiritismo esplicito è nascosto" : "titoli con spiritismo esplicito sono nascosti"} dal filtro (⚙ Impostazioni).</p>` : "") +
     (chars.length ? `<h4 class="muted">Personaggi</h4>` + chars.map(c =>
-      `<button class="search-hit" data-search-char="${c.id}"><span class="search-thumb round">${ART.portrait(c)}</span><span><strong>${esc(c.name)}</strong>${c.alias ? ` · ${esc(c.alias)}` : ""}<br><span class="muted small">${esc(c.role)} · ${esc(c.group)}${personal.favChars.includes(c.id) ? " · ★ preferito" : ""}</span></span></button>`).join("") : "") +
+      `<button class="search-hit" data-search-char="${c.id}"><span class="search-thumb round">${ART.portrait(c)}</span><span><strong>${esc(c.name)}</strong>${c.alias ? ` · ${esc(c.alias)}` : ""}<br><span class="muted small">${esc(c.role)} · ${esc(c.group)}${personal.favChars.includes(c.id) ? " · ★ preferito" : ""}${(() => { const w = charContentWarning(c); return w && showContentWarnings ? ` · ${w.icon} ${w.label}` : ""; })()}</span></span></button>`).join("") : "") +
     (links.length ? `<h4 class="muted">Collegamenti</h4>` + links.map(l => {
       const a = byId.get(l.from), b = byId.get(l.to);
       return titleHit(a, `${l.type}: ${a.title} → ${b.title}${spoilerNone() ? " (dettaglio nascosto: spoiler Nessuno)" : " · " + l.label}`);
@@ -939,6 +1090,9 @@ function init() {
     textSize = e.target.value; applyTextSize();
     try { localStorage.setItem("um-text-size", textSize); } catch {}
   }); }
+  const cwT = $("#contentWarningsToggle"), heT = $("#hideExplicitToggle");
+  if (cwT) { cwT.checked = showContentWarnings; cwT.addEventListener("change", e => setContentPrefs(e.target.checked, hideExplicitContent)); }
+  if (heT) { heT.checked = hideExplicitContent; heT.addEventListener("change", e => setContentPrefs(showContentWarnings, e.target.checked)); }
   initCompactChrome();
   $("#searchBtn").addEventListener("click", openSearch);
   $("#searchClose").addEventListener("click", () => $("#searchOverlay").hidden = true);
@@ -1024,11 +1178,13 @@ function fmtDuration(min) {
   return `circa ${days} giorni di visione (${h} ore)`;
 }
 const watchableMcu = () => mcu.filter(t => !isUpcoming(t));
-function orderedTitles(mode) {
-  if (mode === "cronologico") return [...watchableMcu()].sort((a, b) => a.chrono - b.chrono);
-  if (mode === "essenziale") return ESSENTIAL.map(id => byId.get(id)).filter(t => t && !isUpcoming(t));
-  if (mode === "personaggio") return pathTitles().filter(t => !isUpcoming(t));
-  return [...watchableMcu()].sort((a, b) => a.release - b.release);
+function orderedTitles(mode, applyContentFilter = true) {
+  let list;
+  if (mode === "cronologico") list = [...watchableMcu()].sort((a, b) => a.chrono - b.chrono);
+  else if (mode === "essenziale") list = ESSENTIAL.map(id => byId.get(id)).filter(t => t && !isUpcoming(t));
+  else if (mode === "personaggio") list = pathTitles().filter(t => !isUpcoming(t));
+  else list = [...watchableMcu()].sort((a, b) => a.release - b.release);
+  return applyContentFilter ? visibleContent(list) : list;
 }
 
 /* ---------- v7.6 Pacchetto C: Continua a guardare vero + visti in blocco ---------- */
@@ -1098,9 +1254,9 @@ function applyBulk(ids, mark, confirmText, doneText) {
 }
 function bulkContext(context, t) {
   if (t.universe !== "MCU" || context === "altri")
-    return { list: [...altri].filter(x => !isUpcoming(x)).sort((a, b) => a.release - b.release), label: "Altri universi, ordine di uscita" };
+    return { list: visibleContent([...altri].filter(x => !isUpcoming(x)).sort((a, b) => a.release - b.release)), label: "Altri universi, ordine di uscita" };
   if (context === "timeline")
-    return { list: [...watchableMcu()].sort((a, b) => a[order] - b[order]), label: order === "release" ? "Timeline, ordine di uscita" : "Timeline, ordine cronologico" };
+    return { list: visibleContent([...watchableMcu()].sort((a, b) => a[order] - b[order])), label: order === "release" ? "Timeline, ordine di uscita" : "Timeline, ordine cronologico" };
   const path = orderedTitles(currentPath);
   if (context === "percorsi" || path.some(x => x.id === t.id))
     return { list: path, label: `percorso scelto (${PATH_LABELS[currentPath]})` };
@@ -1135,7 +1291,7 @@ document.addEventListener("click", e => {
     return;
   }
   const phase = +phaseBtn.dataset.bulkPhase, mark = phaseBtn.dataset.bulkMark === "1";
-  const ids = watchableMcu().filter(t => t.phase === phase).sort((a, b) => a.release - b.release).map(t => t.id);
+  const ids = visibleContent(watchableMcu().filter(t => t.phase === phase).sort((a, b) => a.release - b.release)).map(t => t.id);
   applyBulk(ids, mark,
     mark
       ? `Segnare tutta la Fase ${phase} come vista?\n\nCambiano {n} {titoli} guardabili (i titoli in arrivo non vengono toccati). Dopo potrai annullare.`
@@ -1147,11 +1303,14 @@ document.addEventListener("click", e => {
 function renderContinue() {
   const box = $("#continueBox");
   if (!box) return;
+  const rawList = orderedTitles(currentPath, false);
+  const hiddenN = hiddenExplicitCount(rawList);
   const list = orderedTitles(currentPath);
   const state = continueState(list, watched);
   const next = state.next;
-  const mcuTotal = watchableMcu().length;
-  const mcuSeen = watchableMcu().filter(t => watched.has(t.id)).length;
+  const mcuVisible = visibleContent(watchableMcu());
+  const mcuTotal = mcuVisible.length;
+  const mcuSeen = mcuVisible.filter(t => watched.has(t.id)).length;
   const pct = state.total ? Math.round(state.seen / state.total * 100) : 0;
   const pathLabel = PATH_LABELS[currentPath];
   const pathSelect = `
@@ -1167,7 +1326,7 @@ function renderContinue() {
     const allMcu = mcuSeen >= mcuTotal;
     box.innerHTML = `<div class="continue-done"><p class="kicker">Continua a guardare · ${esc(pathLabel)}</p>
       <h2>🎉 ${allMcu ? "Hai visto tutti i titoli MCU guardabili!" : "Hai completato questo percorso!"}</h2>
-      <p>${state.seen} di ${state.total} titoli di questo percorso visti · ${mcuSeen} di ${mcuTotal} titoli MCU guardabili (${mcuTotal ? Math.round(mcuSeen / mcuTotal * 100) : 0}%). I titoli in arrivo entreranno da soli quando usciranno.</p>
+      <p>${state.seen} di ${state.total} titoli di questo percorso visti · ${mcuSeen} di ${mcuTotal} titoli MCU guardabili (${mcuTotal ? Math.round(mcuSeen / mcuTotal * 100) : 0}%). I titoli in arrivo entreranno da soli quando usciranno.${hiddenN ? ` ${hiddenN} titoli con spiritismo esplicito sono nascosti dal filtro e non contano qui.` : ""}</p>
       <div class="hero-cta"><button class="btn btn-red" data-nav="altri">Esplora Altri universi</button>
       <button class="btn btn-ghost" data-nav="timeline">Rivedi la Timeline</button>
       <button class="btn btn-ghost" data-nav="percorsi">Cambia percorso</button>
@@ -1183,9 +1342,10 @@ function renderContinue() {
       <p class="kicker">▶ Continua a guardare · ${esc(pathLabel)}</p>
       <h2>${esc(heading)}</h2>
       <div class="meta">${metaChips(next)}</div>
+      ${contentWarningHtml(next)}
       <p>${esc(whyText(next))}</p>
       <div class="progress-bar" role="progressbar" aria-label="Progresso del percorso scelto" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><div style="width:${pct}%"></div></div>
-      <p class="muted small"><strong>${state.seen} di ${state.total}</strong> titoli di questo percorso visti (${pct}%) · MCU: ${mcuSeen} di ${mcuTotal} guardabili · tempo stimato per finire il percorso: <strong>${fmtDuration(remaining)}</strong> <span class="muted">(serie stimate a ~45 min/episodio)</span></p>
+      <p class="muted small"><strong>${state.seen} di ${state.total}</strong> titoli di questo percorso visti (${pct}%) · MCU: ${mcuSeen} di ${mcuTotal} guardabili${hiddenNote(hiddenN)} · tempo stimato per finire il percorso: <strong>${fmtDuration(remaining)}</strong> <span class="muted">(serie stimate a ~45 min/episodio)</span></p>
       <div class="continue-watch"><h3>📺 Guarda ora</h3>${watchLinksHtml(next)}</div>
       <div class="hero-cta continue-actions">
         <button class="btn btn-red" data-open-title="${next.id}">Apri la scheda</button>
@@ -1615,7 +1775,9 @@ function myListTitles() {
 function renderMyList() {
   const grid = $("#myListGrid"); if (!grid) return;
   const filter = $("#myListFilter")?.value || "tutti";
-  const list = myListTitles();
+  const rawList = myListTitles();
+  const hiddenN = hiddenExplicitCount(rawList);
+  const list = visibleContent(rawList);
   const chars = personal.favChars.map(id => charById.get(id)).filter(Boolean);
   $("#myListSummary").innerHTML = `<div class="stats-grid">
     ${[[personal.favTitles.length, "titoli preferiti"], [personal.watchlist.length, "da vedere"],
@@ -1628,7 +1790,7 @@ function renderMyList() {
   $("#myCharsGrid").innerHTML = showChars && chars.length
     ? `<h3 class="subhead" style="grid-column:1/-1">Personaggi preferiti</h3>` + chars.map(charCard).join("") : "";
   $("#myListCount").textContent = list.length || (showChars && chars.length)
-    ? `${list.length} titoli${showChars && chars.length ? ` · ${chars.length} personaggi preferiti` : ""}`
+    ? `${list.length} titoli${showChars && chars.length ? ` · ${chars.length} personaggi preferiti` : ""}${hiddenNote(hiddenN)}`
     : "Ancora niente qui: apri un titolo e tocca ☆ Preferito o 🔖 Segna da vedere, oppure dai un voto e scrivi una nota.";
 }
 const MOOD_WORDS = {
@@ -1642,7 +1804,7 @@ function tonightPick() {
   const type = $("#tonightType")?.value || "";
   const includeRewatch = $("#tonightRewatch")?.checked;
   const words = MOOD_WORDS[mood] || [];
-  const scored = TITLES.filter(t => !isUpcoming(t))
+  const scored = visibleContent(TITLES.filter(t => !isUpcoming(t)))
     .filter(t => !type || t.type === type || (type === "Serie" && t.type === "Animazione"))
     .filter(t => includeRewatch || !watched.has(t.id))
     .map(t => {
@@ -1670,6 +1832,7 @@ function tonightPick() {
   const pick = scored[Math.floor(Math.random() * Math.min(3, scored.length))];
   box.innerHTML = `<div class="tonight-pick"><h4>Stasera guarda: ${esc(pick.t.title)} (${pick.t.year})</h4>
     <p><strong>Perché:</strong> ${esc(pick.why.slice(0, 4).join("; "))}.</p>
+    ${contentWarningHtml(pick.t)}
     <p class="muted">${esc(watchWhere(pick.t))}</p>
     <div class="card-foot"><button class="btn btn-red btn-small" data-open-title="${pick.t.id}">Apri la scheda</button>
     <button class="btn btn-ghost btn-small" id="tonightAgain">Un'altra idea</button></div></div>`;
@@ -1754,6 +1917,8 @@ function backupData() {
     spoiler: spoilerOn,
     spoilerLevel,
     textSize,
+    contentWarnings: showContentWarnings,
+    hideExplicitContent,
     episodes,
     badges: lsGet("um-badges", []),
     heroResult: lsGet("um-hero-result", null),
@@ -1808,7 +1973,7 @@ function validateBackup(obj) {
     };
   }
   const personalIn = sanitizePersonal(obj.personal);
-  return { data: { watched: known, unknown, path, order: ord, spoiler: !!obj.spoiler, spoilerLevel: spoilerLevelIn, textSize: textSizeIn, episodes: episodesIn, badges: badgesIn, heroResult: heroIn, tvMode: !!obj.tvMode, customPath: customIn, quizBest, planner, personal: personalIn, exportedAt: obj.exportedAt || null } };
+  return { data: { watched: known, unknown, path, order: ord, spoiler: !!obj.spoiler, spoilerLevel: spoilerLevelIn, textSize: textSizeIn, contentWarnings: obj.contentWarnings !== false, hideExplicitContent: !!obj.hideExplicitContent, episodes: episodesIn, badges: badgesIn, heroResult: heroIn, tvMode: !!obj.tvMode, customPath: customIn, quizBest, planner, personal: personalIn, exportedAt: obj.exportedAt || null } };
 }
 function applyBackup(d) {
   watched = new Set(d.watched);
@@ -1827,6 +1992,7 @@ function applyBackup(d) {
   applyTv(); ifRendered("quiz", renderHeroQuiz); renderBadges();
   if (d.customPath) { customPrefs = d.customPath; lsSet("um-custom-path", customPrefs); initCustomPath(); }
   setSpoilerLevel(d.spoilerLevel || (d.spoiler ? "completi" : "leggeri"));
+  setContentPrefs(d.contentWarnings !== false, !!d.hideExplicitContent);
   if (d.quizBest != null) lsSet("um-quiz-best", d.quizBest);
   if (d.planner) { plannerPrefs = d.planner; lsSet("um-planner", plannerPrefs); initPlanner(); }
   personal = sanitizePersonal(d.personal); savePersonal();
@@ -1908,6 +2074,7 @@ function initBackup() {
   });
 }
 window.UM_BACKUP = { backupData, validateBackup };
+window.UM_CONTENT = { CONTENT_WARNINGS, CHAR_CONTENT_WARNINGS, contentWarning, charContentWarning, isExplicitContent, visibleContent, hiddenExplicitCount, setContentPrefs, get prefs() { return { showContentWarnings, hideExplicitContent }; } };
 
 /* ---------- 6. Offline PWA ---------- */
 function initOffline() {
@@ -1933,7 +2100,7 @@ function initOffline() {
       await reg.update();
       if (m) m.textContent = reg.waiting || reg.installing
         ? "Nuova versione trovata: tocca «Aggiorna ora» nell'avviso in basso."
-        : "Sei già all'ultima versione (v7.6).";
+        : "Sei già all'ultima versione (v7.7).";
     } catch { if (m) m.textContent = "Non riesco a controllare ora: riprova con la connessione attiva."; }
   });
   $("#updateDismiss")?.addEventListener("click", () => { $("#updateBanner").hidden = true; });
@@ -2042,7 +2209,7 @@ function renderDaily() {
   const d = dayIndex();
   const heroes = CHARACTERS.filter(c => c.role === "Eroe");
   const hero = heroes[d % heroes.length];
-  const titles = watchableMcu();
+  const titles = visibleContent(watchableMcu());
   const title = titles[(d * 7 + 3) % titles.length];
   box.innerHTML = `
     <article class="daily-card">
@@ -2056,6 +2223,7 @@ function renderDaily() {
       <button class="daily-cover" data-open-title="${title.id}" aria-label="Scheda di ${esc(title.title)}">${ART.cover(title, leadChars(title)[0], leadChars(title)[1])}</button>
       <h3>${esc(title.title)} <span class="muted">(${title.year})</span></h3>
       <div class="meta">${metaChips(title)}</div>
+      ${contentWarningHtml(title)}
       <p>${esc(synopsisText(title))}</p>
       ${watchedBtn(title)}
     </article>`;

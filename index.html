@@ -22,7 +22,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.svg">
-<link rel="stylesheet" href="css/style.css?v=7.6">
+<link rel="stylesheet" href="css/style.css?v=7.7">
 </head>
 <body>
 <a class="skip" href="#main">Salta al contenuto</a>
@@ -52,7 +52,7 @@
   </nav>
   <div class="top-actions">
     <button id="searchBtn" class="icon-btn" aria-label="Cerca titoli e personaggi">⌕ <span>Cerca</span></button>
-    <button id="settingsBtn" class="icon-btn settings-btn" aria-label="Impostazioni: spoiler, dimensione testo e modalità TV" aria-expanded="false" aria-controls="settingsPanel">⚙ <span>Impostazioni</span></button>
+    <button id="settingsBtn" class="icon-btn settings-btn" aria-label="Impostazioni: spoiler, avvisi contenuti, dimensione testo e modalità TV" aria-expanded="false" aria-controls="settingsPanel">⚙ <span>Impostazioni</span></button>
     <div id="settingsPanel" class="settings-panel" role="group" aria-label="Impostazioni di lettura">
     <button id="tvToggle" class="icon-btn" aria-pressed="false" title="Testi grandi e navigazione semplice, da divano">📺 <span>TV</span></button>
     <label class="top-select">Spoiler
@@ -69,6 +69,8 @@
         <option value="grande">Grande</option>
       </select>
     </label>
+    <label class="top-check"><input type="checkbox" id="contentWarningsToggle" checked> <span>Avvisi contenuti<small>Spiritismo esplicito e temi occulti, prima di guardare</small></span></label>
+    <label class="top-check"><input type="checkbox" id="hideExplicitToggle"> <span>Nascondi spiritismo esplicito<small>I titoli etichettati spariscono da liste e percorso</small></span></label>
     </div>
   </div>
 </header>
@@ -427,6 +429,7 @@
     </div>
     <div class="section-head"><h2>Novità</h2><p>Cosa è cambiato, versione per versione.</p></div>
     <div class="changelog">
+      <article class="guide-card"><h3>v7.7 · Avvisi contenuti</h3><p>Prima di guardare vedi un'etichetta discreta sui titoli con <strong>spiritismo esplicito</strong> (riti, sedute/evocazioni, medium, culti, patti oscuri) e su quelli con <strong>temi occulti o spirituali</strong> (stregoneria, Darkhold, resurrezione mistica, piano ancestrale). La magia fantasy ordinaria da sola non viene etichettata. In ⚙ Impostazioni puoi spegnere gli avvisi o nascondere i titoli con spiritismo esplicito da liste, ricerca e percorso: i conteggi dichiarano quanti sono nascosti. I titoli recenti non verificati sono segnati «da verificare», senza inventare scene.</p></article>
       <article class="guide-card"><h3>v7.6 · Continua a guardare</h3><p>In Home trovi il prossimo titolo vero secondo il percorso che hai scelto, con i pulsanti Guarda in evidenza e «Segna visto» rapido. Puoi anche segnare i visti in blocco: «Visti fino a qui» su ogni titolo e fase intera come vista o non vista, sempre con conferma e Annulla.</p></article>
       <article class="guide-card"><h3>v7.5 · Fluidità</h3><p>Timeline, Personaggi, Collegamenti, Percorsi e Altri universi si aprono a blocchi con il pulsante «Mostra altri» e il conteggio «Mostrati X di Y». Ogni sezione si carica solo quando la apri e le illustrazioni arrivano solo vicino allo schermo: scorrimento più liscio e meno memoria su iPhone, stessi contenuti e progressi.</p></article>
       <article class="guide-card"><h3>v7.4 · Correzioni rapide</h3><p>Date delle uscite corrette (oggi, domani e ieri veri) e titoli che smettono da soli di essere “in arrivo” il giorno dell'uscita. Nella scheda titolo i pulsanti Guarda sono subito sotto il titolo, con testo onesto: pagina esatta oppure cerca il titolo. Filtro personaggi tutto leggibile, conteggi spiegati e backup esportabile con la condivisione di iPhone.</p></article>
@@ -445,6 +448,7 @@
     <div class="cards-3">
       <article class="guide-card"><h3>Da dove inizio?</h3><p>Se è la prima volta, segui l'<strong>ordine di uscita</strong> nei Percorsi: è quello pensato dagli autori.</p></article>
       <article class="guide-card"><h3>Come evito gli spoiler?</h3><p>Tocca <strong>⚙ Impostazioni</strong> in alto e imposta <strong>Spoiler: Nessuno</strong>. Sinossi, collegamenti e post-credit restano nascosti finché non li sblocchi tu.</p></article>
+      <article class="guide-card"><h3>Cosa significano gli avvisi contenuti?</h3><p><strong>🕯️ Spiritismo esplicito</strong>: riti, sedute/evocazioni, medium, culti o patti oscuri presenti in modo esplicito. <strong>🔮 Temi occulti o spirituali</strong>: stregoneria, libri di magia oscura, resurrezione mistica o piano ancestrale. La magia fantasy ordinaria (supereroi, Asgard, cosmico) da sola non ha etichetta. Da ⚙ Impostazioni puoi spegnere gli avvisi o nascondere i titoli con spiritismo esplicito.</p></article>
       <article class="guide-card"><h3>Le illustrazioni sono ufficiali?</h3><p>No: sono <strong>originali</strong>, create per questa guida fan. Nessun poster, logo o fotogramma ufficiale.</p></article>
     </div>
   </section>
@@ -462,7 +466,7 @@
   <div class="footer-logo"><img data-raster="assets/logo.webp.b64" alt="" loading="lazy" width="512" height="512"><div class="hero-wordmark"><span>UNIVERSO <strong>MARVEL</strong></span><small>FILM &amp; SERIE</small></div></div>
   <p><strong>Universo Marvel — Film &amp; Serie</strong> è un progetto fan non ufficiale, gratuito e senza pubblicità. Non è affiliato a Marvel, Disney o Sony. Tutti i nomi di personaggi e titoli appartengono ai rispettivi proprietari. Testi e illustrazioni dipinte di questa guida sono originali, creati per Andrea; nessun poster, logo, fotogramma o artwork ufficiale è utilizzato.</p>
   <p><button class="linklike" data-nav="aiuto">Aiuto, installazione iPhone e novità →</button></p>
-  <p class="muted">Copertura: film MCU e serie Disney+ usciti fino a dicembre 2026, più i principali titoli Marvel di altri universi. I titoli futuri sono segnati “in arrivo” solo se annunciati con data. <span id="buildMarker">v7.6 · Continua a guardare vero in Home e titoli visti in blocco con conferma e Annulla</span></p>
+  <p class="muted">Copertura: film MCU e serie Disney+ usciti fino a dicembre 2026, più i principali titoli Marvel di altri universi. I titoli futuri sono segnati “in arrivo” solo se annunciati con data. <span id="buildMarker">v7.7 · Avvisi contenuti: spiritismo esplicito e temi occulti prima di guardare, con filtro facoltativo</span></p>
 </footer>
 
 <nav class="bottomnav" aria-label="Navigazione rapida">
@@ -502,6 +506,6 @@
 <script src="js/data-titles.js"></script>
 <script src="js/data-people.js"></script>
 <script src="js/art.js"></script>
-<script src="js/app.js?v=7.6"></script>
+<script src="js/app.js?v=7.7"></script>
 </body>
 </html>
