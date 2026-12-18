@@ -545,6 +545,9 @@ function show(view, opts = {}) {
   ensureView(view);
   $$(".view").forEach(v => v.hidden = v.id !== "view-" + view);
   $$("[data-nav]").forEach(b => { const on = b.dataset.nav === view; b.classList.toggle("active", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  const menuBtn = $("#menuBtn");
+  if (menuBtn) menuBtn.classList.toggle("active", !["home","timeline","personaggi","collegamenti","percorsi"].includes(view));
+  closeMenuSheet();
   document.body.classList.remove("header-hidden", "settings-open");
   $("#settingsPanel")?.classList.remove("open");
   $("#settingsBtn")?.setAttribute("aria-expanded", "false");
@@ -1262,6 +1265,31 @@ function updateTimelineFilterCount() {
   const btn = $("#timelineFilterToggle");
   if (btn) btn.setAttribute("aria-label", active ? `Filtri timeline, ${active} attivi` : "Filtri timeline");
 }
+/* ---------- v7.10 Pacchetto G tappa 1: menu completo col pollice ---------- */
+function closeMenuSheet() {
+  const sheet = $("#menuSheet");
+  if (!sheet || sheet.hidden) return;
+  sheet.hidden = true;
+  $("#menuBtn")?.setAttribute("aria-expanded", "false");
+  document.body.classList.remove("menu-open");
+}
+function openMenuSheet() {
+  const sheet = $("#menuSheet");
+  if (!sheet) return;
+  sheet.hidden = false;
+  $("#menuBtn")?.setAttribute("aria-expanded", "true");
+  document.body.classList.add("menu-open");
+  $("#menuClose")?.focus({ preventScroll: true });
+}
+function initMenuSheet() {
+  $("#menuBtn")?.addEventListener("click", openMenuSheet);
+  $("#menuClose")?.addEventListener("click", () => { closeMenuSheet(); $("#menuBtn")?.focus(); });
+  $("#menuSheet")?.addEventListener("click", e => { if (e.target.id === "menuSheet") closeMenuSheet(); });
+  $("#menuSearch")?.addEventListener("click", () => { closeMenuSheet(); openSearch(); });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !$("#menuSheet")?.hidden) { closeMenuSheet(); $("#menuBtn")?.focus(); }
+  });
+}
 function initCompactChrome() {
   const settingsBtn = $("#settingsBtn"), settingsPanel = $("#settingsPanel");
   const setSettings = open => {
@@ -1298,7 +1326,7 @@ function initCompactChrome() {
     ticking = true;
     requestAnimationFrame(() => {
       const y = window.scrollY;
-      const modalOpen = !$("#modal")?.hidden || !$("#searchOverlay")?.hidden;
+      const modalOpen = !$("#modal")?.hidden || !$("#searchOverlay")?.hidden || !$("#menuSheet")?.hidden;
       if (y < 140 || modalOpen || settingsPanel?.classList.contains("open")) {
         document.body.classList.remove("header-hidden");
       } else if (y > lastY + 6) {
@@ -1326,6 +1354,7 @@ function init() {
   if (cwT) { cwT.checked = showContentWarnings; cwT.addEventListener("change", e => setContentPrefs(e.target.checked, hideExplicitContent)); }
   if (heT) { heT.checked = hideExplicitContent; heT.addEventListener("change", e => setContentPrefs(showContentWarnings, e.target.checked)); }
   initCompactChrome();
+  initMenuSheet();
   $("#searchBtn").addEventListener("click", openSearch);
   $("#searchClose").addEventListener("click", () => $("#searchOverlay").hidden = true);
   $("#searchOverlay").addEventListener("click", e => { if (e.target.id === "searchOverlay") e.target.hidden = true; });
@@ -2384,7 +2413,7 @@ function initOffline() {
       await reg.update();
       if (m) m.textContent = reg.waiting || reg.installing
         ? "Nuova versione trovata: tocca «Aggiorna ora» nell'avviso in basso."
-        : "Sei già all'ultima versione (v7.9).";
+        : "Sei già all'ultima versione (v7.10).";
     } catch { if (m) m.textContent = "Non riesco a controllare ora: riprova con la connessione attiva."; }
   });
   $("#updateDismiss")?.addEventListener("click", () => { $("#updateBanner").hidden = true; });

@@ -1,20 +1,20 @@
 "use strict";
 /* Universo Marvel — Film & Serie · service worker offline.
-   v7.9 Pacchetto F: guscio versionato + cache immagini separata che
+   v7.10 Pacchetto G tappa 1: guscio versionato + cache immagini separata che
    sopravvive agli aggiornamenti. La nuova versione NON si attiva da
    sola a metà sessione: aspetta il tocco «Aggiorna ora» (SKIP_WAITING).
    A OGNI RILASCIO incrementare CACHE_VERSION. */
-const CACHE_VERSION = "um-v7.9-2026-12-18";
+const CACHE_VERSION = "um-v7.10-2026-12-18";
 const IMAGE_CACHE = "um-images-v1"; /* separata: non si cancella agli aggiornamenti */
 const IMAGE_CACHE_MAX = 140; /* limite dichiarato: 111 illustrazioni principali */
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./css/style.css?v=7.9",
+  "./css/style.css?v=7.10",
   "./js/data-titles.js",
   "./js/data-people.js",
   "./js/art.js",
-  "./js/app.js?v=7.9",
+  "./js/app.js?v=7.10",
   "./js/theme-init.js",
   "./manifest.webmanifest",
   "./404.html",
