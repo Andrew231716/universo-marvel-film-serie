@@ -1,16 +1,20 @@
 "use strict";
 /* Universo Marvel — Film & Serie · service worker offline.
-   A OGNI RILASCIO incrementare CACHE_VERSION, così le vecchie cache
-   vengono eliminate e Andrea non resta bloccato su una versione vecchia. */
-const CACHE_VERSION = "um-v7.8-2026-12-18";
+   v7.9 Pacchetto F: guscio versionato + cache immagini separata che
+   sopravvive agli aggiornamenti. La nuova versione NON si attiva da
+   sola a metà sessione: aspetta il tocco «Aggiorna ora» (SKIP_WAITING).
+   A OGNI RILASCIO incrementare CACHE_VERSION. */
+const CACHE_VERSION = "um-v7.9-2026-12-18";
+const IMAGE_CACHE = "um-images-v1"; /* separata: non si cancella agli aggiornamenti */
+const IMAGE_CACHE_MAX = 140; /* limite dichiarato: 111 illustrazioni principali */
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./css/style.css?v=7.8",
+  "./css/style.css?v=7.9",
   "./js/data-titles.js",
   "./js/data-people.js",
   "./js/art.js",
-  "./js/app.js?v=7.8",
+  "./js/app.js?v=7.9",
   "./js/theme-init.js",
   "./manifest.webmanifest",
   "./404.html",
@@ -22,20 +26,28 @@ const APP_SHELL = [
 ];
 
 self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_VERSION)
-      .then(cache => cache.addAll(APP_SHELL))
-      .then(() => self.skipWaiting())
-  );
+  /* Niente skipWaiting automatico: l'aggiornamento aspetta Andrea. */
+  event.waitUntil(caches.open(CACHE_VERSION).then(cache => cache.addAll(APP_SHELL)));
+});
+
+self.addEventListener("message", event => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
 self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE_VERSION).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys
+        .filter(k => k !== CACHE_VERSION && k !== IMAGE_CACHE)
+        .map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
+
+async function trimImageCache(cache) {
+  const keys = await cache.keys();
+  for (let i = 0; i < keys.length - IMAGE_CACHE_MAX; i++) await cache.delete(keys[i]);
+}
 
 self.addEventListener("fetch", event => {
   const { request } = event;
@@ -43,8 +55,7 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  /* Navigazioni/HTML: network-first, così dopo un deploy arriva subito
-     la versione nuova; la cache serve solo se sei offline. */
+  /* Navigazioni/HTML: network-first, cache solo offline. */
   if (request.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname === "/") {
     event.respondWith(
       fetch(request)
@@ -58,8 +69,25 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  /* Statici versionati dalla cache: cache-first con aggiornamento in
-     background (stale-while-revalidate). */
+  /* Illustrazioni (.webp.b64): cache immagini separata, cache-first.
+     Prepararle in sottofondo le rende disponibili offline. */
+  if (url.pathname.endsWith(".webp.b64")) {
+    event.respondWith(
+      caches.open(IMAGE_CACHE).then(async cache => {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        const response = await fetch(request);
+        if (response.ok) {
+          await cache.put(request, response.clone());
+          trimImageCache(cache);
+        }
+        return response;
+      })
+    );
+    return;
+  }
+
+  /* Statici versionati: cache-first con aggiornamento in background. */
   event.respondWith(
     caches.match(request).then(cached => {
       const network = fetch(request)

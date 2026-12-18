@@ -345,6 +345,7 @@ document.addEventListener("click", e => {
   shownCount[key] += PAGE_SIZE[key];
   ({ timeline: renderTimeline, personaggi: renderCharacters, collegamenti: renderLinkList,
      percorsi: renderPath, altri: renderAltri })[key]?.();
+  syncRouteParams();
   const next = document.querySelector(`[data-more="${key}"]`);
   (next || document.querySelector(`#view-${key} .more-count`))?.focus?.({ preventScroll: true });
 });
@@ -354,8 +355,185 @@ const whyText = t => spoilerNone() ? "Importanza nella saga nascosta a questo li
 const powersText = c => spoilerNone() ? "Poteri e abilità nascosti (spoiler: Nessuno)." : c.powers;
 const initials = name => name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
 
+
+/* ---------- v7.9 Pacchetto F: navigazione vera ----------
+   Indirizzo per sezione e scheda (hash, robusto su Vercel+PWA):
+   #/timeline · #/timeline/titolo/iron-man · #/personaggi/personaggio/tony-stark
+   #/fasi/fase/2 · #/percorsi?percorso=cronologico
+   Indietro/avanti veri, ricarica sul posto con filtri e blocchi. */
+const VIEWS = ["home","timeline","personaggi","collegamenti","fasi","percorsi","mia-lista","planner","quiz","traguardi","confronto","altri","uscite","aiuto"];
+let currentRoute = { view: "home", modalType: null, modalId: null, phase: null, params: new URLSearchParams() };
+let routeIdx = 0, applyingRoute = false, lastAppliedHash = "";
+function parseRoute(hash) {
+  const raw = String(hash || "").replace(/^#\/?/, "");
+  const [pathPart, queryPart = ""] = raw.split("?");
+  const parts = pathPart.split("/").filter(Boolean).map(x => { try { return decodeURIComponent(x); } catch { return x; } });
+  const view = VIEWS.includes(parts[0]) ? parts[0] : "home";
+  const route = { view, modalType: null, modalId: null, phase: null, params: new URLSearchParams(queryPart) };
+  if ((parts[1] === "titolo" && byId.has(parts[2])) || (parts[1] === "personaggio" && charById.has(parts[2]))) {
+    route.modalType = parts[1]; route.modalId = parts[2];
+  } else if (view === "fasi" && parts[1] === "fase" && PHASES.some(p => p.phase === +parts[2])) {
+    route.phase = +parts[2];
+  }
+  return route;
+}
+function buildRoute(route) {
+  let h = "#/" + route.view;
+  if (route.modalType && route.modalId) h += `/${route.modalType}/${encodeURIComponent(route.modalId)}`;
+  else if (route.phase) h += `/fase/${route.phase}`;
+  const q = route.params?.toString();
+  return q ? `${h}?${q}` : h;
+}
+function paramsForView(view) {
+  const p = new URLSearchParams();
+  const val = id => $(id)?.value || "";
+  const chk = id => !!$(id)?.checked;
+  if (view === "timeline") {
+    if (order === "chrono") p.set("ordine", "cronologico");
+    if (val("#filterPhase")) p.set("fase", val("#filterPhase"));
+    if (val("#filterType")) p.set("tipo", val("#filterType"));
+    if (val("#filterSearch").trim()) p.set("q", val("#filterSearch").trim());
+    if (chk("#filterUnwatched")) p.set("da-vedere", "1");
+    if (val("#filterDuration")) p.set("durata", val("#filterDuration"));
+    if (val("#filterCharacter")) p.set("personaggio", val("#filterCharacter"));
+    if (chk("#filterPostCredit")) p.set("post-credit", "1");
+    if (chk("#filterFavorites")) p.set("preferiti", "1");
+    if (val("#filterMinRating")) p.set("voto", val("#filterMinRating"));
+  } else if (view === "personaggi") {
+    if (roleFilter) p.set("ruolo", roleFilter);
+    if (val("#groupFilter")) p.set("gruppo", val("#groupFilter"));
+    if (val("#charSearch").trim()) p.set("q", val("#charSearch").trim());
+  } else if (view === "collegamenti") {
+    if (val("#linkTypeFilter")) p.set("tipo", val("#linkTypeFilter"));
+    if (val("#linkSearch").trim()) p.set("q", val("#linkSearch").trim());
+  } else if (view === "percorsi") {
+    p.set("percorso", currentPath);
+    if (currentPath === "personaggio" && val("#pathCharacter")) p.set("personaggio", val("#pathCharacter"));
+  }
+  const key = { timeline: "timeline", personaggi: "personaggi", collegamenti: "collegamenti", percorsi: "percorsi", altri: "altri" }[view];
+  if (key && shownCount[key] > PAGE_SIZE[key]) p.set("n", String(shownCount[key]));
+  return p;
+}
+function applyParams(view, params) {
+  const setVal = (id, v) => { const el = $(id); if (el && v != null) el.value = v; };
+  const setChk = (id, v) => { const el = $(id); if (el) el.checked = !!v; };
+  if (view === "timeline") {
+    const o = params.get("ordine") === "cronologico" ? "chrono" : "release";
+    if (o !== order) setOrder(o); else resetPage("timeline");
+    setVal("#filterPhase", params.get("fase") || ""); setVal("#filterType", params.get("tipo") || "");
+    setVal("#filterSearch", params.get("q") || ""); setChk("#filterUnwatched", params.get("da-vedere"));
+    setVal("#filterDuration", params.get("durata") || ""); setVal("#filterCharacter", params.get("personaggio") || "");
+    setChk("#filterPostCredit", params.get("post-credit")); setChk("#filterFavorites", params.get("preferiti"));
+    setVal("#filterMinRating", params.get("voto") || "");
+  } else if (view === "personaggi") {
+    roleFilter = params.get("ruolo") || "";
+    $$("#roleFilter .seg").forEach(x => x.classList.toggle("active", (x.dataset.role || "") === roleFilter));
+    setVal("#groupFilter", params.get("gruppo") || ""); setVal("#charSearch", params.get("q") || "");
+    resetPage("personaggi");
+  } else if (view === "collegamenti") {
+    setVal("#linkTypeFilter", params.get("tipo") || ""); setVal("#linkSearch", params.get("q") || "");
+    resetPage("collegamenti");
+  } else if (view === "percorsi") {
+    const path = params.get("percorso");
+    if (["uscita","cronologico","essenziale","personaggio"].includes(path)) currentPath = path;
+    if (params.get("personaggio") && charById.has(params.get("personaggio"))) setVal("#pathCharacter", params.get("personaggio"));
+    syncPathTabs(); resetPage("percorsi");
+  } else if (view === "altri") resetPage("altri");
+  const key = { timeline: "timeline", personaggi: "personaggi", collegamenti: "collegamenti", percorsi: "percorsi", altri: "altri" }[view];
+  const n = parseInt(params.get("n") || "", 10);
+  if (key && Number.isFinite(n) && n > PAGE_SIZE[key])
+    shownCount[key] = Math.min(600, Math.ceil(n / PAGE_SIZE[key]) * PAGE_SIZE[key]);
+}
+function saveScroll() {
+  try {
+    sessionStorage.setItem("um-scroll:" + location.hash, String(Math.round(window.scrollY)));
+    history.replaceState({ ...(history.state || {}), idx: routeIdx, scrollY: Math.round(window.scrollY) }, "", location.hash || "#/home");
+  } catch {}
+}
+function savedScroll(hash) {
+  try { return parseInt(sessionStorage.getItem("um-scroll:" + hash) || "0", 10) || 0; } catch { return 0; }
+}
+function applyRoute(route, opts = {}) {
+  applyingRoute = true;
+  currentRoute = route;
+  lastAppliedHash = buildRoute(route);
+  applyParams(route.view, route.params);
+  show(route.view, { fromRoute: true, scrollY: opts.scrollY || 0, phase: route.phase });
+  if (route.modalType === "titolo") openTitle(route.modalId, { fromRoute: true });
+  else if (route.modalType === "personaggio") openCharacter(route.modalId, { fromRoute: true });
+  else if (!$("#modal").hidden) closeModal({ fromRoute: true });
+  applyingRoute = false;
+}
+function navigate(route) {
+  const hash = buildRoute(route);
+  if (hash === location.hash && !route.modalType) { window.scrollTo({ top: 0, behavior: "auto" }); return; }
+  saveScroll();
+  routeIdx += 1;
+  history.pushState({ idx: routeIdx, scrollY: 0 }, "", hash);
+  applyRoute(route, { scrollY: 0 });
+}
+function syncRouteParams() {
+  if (applyingRoute) return;
+  currentRoute = { ...currentRoute, params: paramsForView(currentRoute.view) };
+  const hash = buildRoute(currentRoute);
+  lastAppliedHash = hash;
+  try { history.replaceState({ ...(history.state || {}), idx: routeIdx, scrollY: Math.round(window.scrollY) }, "", hash); } catch {}
+}
+let syncRouteTimer = null;
+function syncRouteParamsSoon() { clearTimeout(syncRouteTimer); syncRouteTimer = setTimeout(syncRouteParams, 400); }
+function pushModalRoute(type, id) {
+  if (applyingRoute) return;
+  if (currentRoute.modalType === type && currentRoute.modalId === id) { syncRouteParams(); return; }
+  saveScroll();
+  const route = { view: document.body.dataset.view || currentRoute.view, modalType: type, modalId: id, phase: null, params: paramsForView(document.body.dataset.view || currentRoute.view) };
+  routeIdx += 1;
+  history.pushState({ idx: routeIdx, scrollY: Math.round(window.scrollY) }, "", buildRoute(route));
+  currentRoute = route; lastAppliedHash = buildRoute(route);
+}
+function requestCloseModal() {
+  if (currentRoute.modalType && routeIdx > 0) { history.back(); return; }
+  closeModal();
+}
+window.addEventListener("popstate", e => {
+  routeIdx = Number.isInteger(e.state?.idx) ? e.state.idx : Math.max(0, routeIdx - 1);
+  const route = parseRoute(location.hash);
+  applyRoute(route, { scrollY: e.state?.scrollY ?? savedScroll(location.hash) });
+});
+window.addEventListener("hashchange", () => {
+  if (location.hash === lastAppliedHash) return; /* già gestito da popstate/push */
+  routeIdx += 1;
+  applyRoute(parseRoute(location.hash), { scrollY: savedScroll(location.hash) });
+});
+let scrollSaveTimer = null;
+window.addEventListener("scroll", () => {
+  clearTimeout(scrollSaveTimer);
+  scrollSaveTimer = setTimeout(saveScroll, 300);
+}, { passive: true });
+function initRoute() {
+  const legacy = new URLSearchParams(location.search).get("view");
+  let route = parseRoute(location.hash);
+  if (!location.hash && VIEWS.includes(legacy)) route = { view: legacy, modalType: null, modalId: null, phase: null, params: new URLSearchParams() };
+  if (route.modalType) {
+    /* Link diretto a una scheda: prima la sezione sotto, poi la scheda,
+       così chiudendo/indietro si torna alla sezione senza uscire. */
+    const under = { ...route, modalType: null, modalId: null };
+    history.replaceState({ idx: 0, scrollY: 0 }, "", buildRoute(under));
+    routeIdx = 1;
+    history.pushState({ idx: 1, scrollY: 0 }, "", buildRoute(route));
+    applyRoute(route, { scrollY: 0 });
+  } else {
+    routeIdx = 0;
+    history.replaceState({ idx: 0, scrollY: savedScroll(buildRoute(route)) }, "", buildRoute(route));
+    applyRoute(route, { scrollY: savedScroll(buildRoute(route)) });
+  }
+}
+
 /* ---------- Navigazione ---------- */
-function show(view) {
+function show(view, opts = {}) {
+  if (!opts.fromRoute && !applyingRoute) {
+    navigate({ view, modalType: null, modalId: null, phase: opts.phase || null, params: paramsForView(view) });
+    return;
+  }
   if (document.body.dataset.view && document.body.dataset.view !== view &&
       !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
     document.body.classList.remove("portal");
@@ -370,7 +548,9 @@ function show(view) {
   document.body.classList.remove("header-hidden", "settings-open");
   $("#settingsPanel")?.classList.remove("open");
   $("#settingsBtn")?.setAttribute("aria-expanded", "false");
-  window.scrollTo({ top: 0, behavior: "auto" }); /* v7.4: atterraggio sul titolo sezione, niente scroll che oltrepassa */
+  window.scrollTo({ top: opts.scrollY || 0, behavior: "auto" }); /* ricarica/indietro: torna dove eri */
+  if (opts.phase) requestAnimationFrame(() =>
+    document.getElementById("fase-" + opts.phase)?.scrollIntoView({ behavior: "auto", block: "start" }));
   $("#main").focus({ preventScroll: true });
   const revealKey = { timeline: "timeline", personaggi: "personaggi", collegamenti: "collegamenti", percorsi: "percorsi", altri: "altri" }[view];
   if (revealKey && pendingReveal[revealKey]) requestAnimationFrame(() => applyPendingReveal(revealKey));
@@ -431,8 +611,7 @@ function renderHome() {
     saga("Saga dell'Infinito", "infinity", "La nascita degli eroi, la squadra degli Avengers e la minaccia di Thanos con le Gemme dell'Infinito. Si chiude con Endgame.", ["tony-stark","steve-rogers","thor","bruce-banner","natasha-romanoff","clint-barton"]) +
     saga("Saga del Multiverso", "multiverse", "Dopo Endgame il mondo è cambiato: nuovi eroi, universi paralleli che si sfiorano e una minaccia più grande del singolo universo.", ["stephen-strange","wanda-maximoff","loki","peter-parker","carol-danvers","shang-chi"]);
   $$("#homeSagas [data-goto-phase]").forEach(b => b.addEventListener("click", () => {
-    show("fasi");
-    document.getElementById("fase-" + b.dataset.gotoPhase)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    show("fasi", { phase: +b.dataset.gotoPhase });
   }));
 }
 
@@ -502,7 +681,7 @@ document.addEventListener("keydown", e => {
   if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("[data-open-title]")) {
     e.preventDefault(); openTitle(e.target.dataset.openTitle);
   }
-  if (e.key === "Escape") { closeModal(); $("#searchOverlay").hidden = true; }
+  if (e.key === "Escape") { requestCloseModal(); $("#searchOverlay").hidden = true; }
 });
 function refreshWatchedUI() {
   ifRendered("timeline", renderTimeline); ifRendered("percorsi", () => { renderPath(); updateProgress(); renderStats(); });
@@ -554,6 +733,7 @@ function setOrder(o) {
   $("#orderRelease").setAttribute("aria-selected", o === "release");
   $("#orderChrono").setAttribute("aria-selected", o === "chrono");
   ifRendered("timeline", renderTimeline);
+  if (currentRoute.view === "timeline") syncRouteParams();
 }
 
 /* ---------- Personaggi ---------- */
@@ -894,15 +1074,20 @@ function openModal(html) {
   $("#modal").hidden = false;
   $("#modalClose").focus();
 }
-function closeModal() {
+function closeModal(opts = {}) {
   const wasOpen = !$("#modal").hidden;
+  if (wasOpen && !opts.fromRoute && currentRoute.modalType) {
+    currentRoute = { ...currentRoute, modalType: null, modalId: null };
+    lastAppliedHash = buildRoute(currentRoute);
+    try { history.replaceState({ ...(history.state || {}), idx: routeIdx, scrollY: Math.round(window.scrollY) }, "", lastAppliedHash); } catch {}
+  }
   $("#modal").hidden = true; currentModalTitle = null; currentModalChar = null;
   if (wasOpen && lastFocus?.focus) lastFocus.focus({ preventScroll: true });
   const key = { timeline: "timeline", personaggi: "personaggi", percorsi: "percorsi", altri: "altri" }[document.body.dataset.view];
   if (wasOpen && key && pendingReveal[key]) requestAnimationFrame(() => applyPendingReveal(key));
 }
-$("#modalClose").addEventListener("click", closeModal);
-$("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
+$("#modalClose").addEventListener("click", requestCloseModal);
+$("#modal").addEventListener("click", e => { if (e.target.id === "modal") requestCloseModal(); });
 
 function spoilerBlock(text) {
   if (!text) return "";
@@ -931,7 +1116,7 @@ function miniTitleButtons(ids) {
 function miniCharButtons(list, labelFn) {
   return `<div class="mini-list">${list.map(c => `<button data-open-char="${c.id}"><span class="mini-thumb round">${ART.portrait(c)}</span><span>${esc(c.name)}${labelFn(c)}</span></button>`).join("")}</div>`;
 }
-function openTitle(id) {
+function openTitle(id, opts = {}) {
   const t = byId.get(id); if (!t) return;
   currentModalTitle = id; currentModalChar = null;
   const { out, inn } = connectionsOf(id);
@@ -970,13 +1155,14 @@ function openTitle(id) {
       ${inn.map(l => connHtml(l, "in")).join("")}${out.map(l => connHtml(l, "out")).join("")}` : ""}
   `);
   $("#modal").scrollTop = 0;
+  if (!opts.fromRoute) pushModalRoute("titolo", id);
 }
 function charWatchList(c) {
   const ids = new Set([...(c.titles || []), ...TITLES.filter(t => (t.characters || []).includes(c.id)).map(t => t.id)]);
   return [...ids].map(id => byId.get(id)).filter(Boolean)
     .sort((x, y) => charOrder === "chrono" ? ((x.chrono || 999) - (y.chrono || 999)) : ((x.release || 999) - (y.release || 999)));
 }
-function openCharacter(id) {
+function openCharacter(id, opts = {}) {
   const c = charById.get(id); if (!c) return;
   currentModalChar = id; currentModalTitle = null;
   const rels = (c.relations || []).map(r => ({ ...r, person: charById.get(r.id) })).filter(r => r.person);
@@ -1024,6 +1210,7 @@ function openCharacter(id) {
     $("#pathCharacter").value = c.id;
     resetPage("percorsi"); syncPathTabs(); ifRendered("percorsi", renderPath); show("percorsi");
   });
+  if (!opts.fromRoute) pushModalRoute("personaggio", id);
 }
 
 /* ---------- Ricerca globale ---------- */
@@ -1152,35 +1339,35 @@ function init() {
     [...CHARACTERS].sort((x, y) => x.name.localeCompare(y.name, "it"))
       .map(c => `<option value="${c.id}">${esc(c.name)}${c.alias ? " · " + esc(c.alias) : ""}</option>`).join("");
   ["filterPhase", "filterType", "filterUnwatched", "filterDuration", "filterCharacter", "filterPostCredit", "filterFavorites", "filterMinRating"]
-    .forEach(id => $("#" + id).addEventListener("change", () => { resetPage("timeline"); renderTimeline(); }));
+    .forEach(id => $("#" + id).addEventListener("change", () => { resetPage("timeline"); renderTimeline(); syncRouteParams(); }));
   $("#filterReset").addEventListener("click", () => {
     ["filterPhase", "filterType", "filterDuration", "filterCharacter", "filterMinRating"].forEach(id => $("#" + id).value = "");
     $("#filterSearch").value = ""; $("#filterUnwatched").checked = false; $("#filterPostCredit").checked = false; $("#filterFavorites").checked = false;
-    resetPage("timeline"); renderTimeline();
+    resetPage("timeline"); renderTimeline(); syncRouteParams();
   });
-  $("#filterSearch").addEventListener("input", () => { resetPage("timeline"); renderTimeline(); });
+  $("#filterSearch").addEventListener("input", () => { resetPage("timeline"); renderTimeline(); syncRouteParamsSoon(); });
 
   const groups = [...new Set(CHARACTERS.map(c => c.group))].sort();
   $("#groupFilter").innerHTML = `<option value="">Tutti i gruppi</option>` + groups.map(g => `<option>${esc(g)}</option>`).join("");
-  $("#groupFilter").addEventListener("change", () => { resetPage("personaggi"); renderCharacters(); });
-  $("#charSearch").addEventListener("input", () => { resetPage("personaggi"); renderCharacters(); });
+  $("#groupFilter").addEventListener("change", () => { resetPage("personaggi"); renderCharacters(); syncRouteParams(); });
+  $("#charSearch").addEventListener("input", () => { resetPage("personaggi"); renderCharacters(); syncRouteParamsSoon(); });
   $$("#roleFilter .seg").forEach(b => b.addEventListener("click", () => {
     roleFilter = b.dataset.role;
     $$("#roleFilter .seg").forEach(x => x.classList.toggle("active", x === b));
-    resetPage("personaggi"); renderCharacters();
+    resetPage("personaggi"); renderCharacters(); syncRouteParams();
   }));
 
   const types = [...new Set(LINKS.map(l => l.type))];
   $("#linkTypeFilter").innerHTML = `<option value="">Tutti i tipi</option>` + types.map(t => `<option>${esc(t)}</option>`).join("");
-  $("#linkTypeFilter").addEventListener("change", () => { resetPage("collegamenti"); renderLinkList(); });
-  $("#linkSearch").addEventListener("input", () => { resetPage("collegamenti"); renderLinkList(); });
+  $("#linkTypeFilter").addEventListener("change", () => { resetPage("collegamenti"); renderLinkList(); syncRouteParams(); });
+  $("#linkSearch").addEventListener("input", () => { resetPage("collegamenti"); renderLinkList(); syncRouteParamsSoon(); });
 
   $("#pathCharacter").innerHTML = [...CHARACTERS].sort((a, b) => a.name.localeCompare(b.name, "it"))
     .map(c => `<option value="${c.id}">${esc(c.name)}${c.alias ? " · " + esc(c.alias) : ""}</option>`).join("");
   $$("#pathTabs .seg").forEach(b => b.addEventListener("click", () => {
-    currentPath = b.dataset.path; resetPage("percorsi"); syncPathTabs(); renderPath();
+    currentPath = b.dataset.path; resetPage("percorsi"); syncPathTabs(); renderPath(); syncRouteParams();
   }));
-  $("#pathCharacter").addEventListener("change", () => { resetPage("percorsi"); renderPath(); });
+  $("#pathCharacter").addEventListener("change", () => { resetPage("percorsi"); renderPath(); syncRouteParams(); });
   $("#resetProgress").addEventListener("click", () => {
     if (confirm("Azzerare tutti i titoli segnati come visti e gli episodi? Preferiti, voti e note restano.")) {
       watched = new Set(); store.watched = watched; episodes = {}; saveEpisodes(); refreshWatchedUI();
@@ -1192,8 +1379,7 @@ function init() {
   renderHome();
   syncPathTabs();
   initFeatures();
-  const wanted = new URLSearchParams(location.search).get("view");
-  show(["home","timeline","personaggi","collegamenti","fasi","percorsi","mia-lista","planner","quiz","traguardi","confronto","altri","uscite","aiuto"].includes(wanted) ? wanted : "home");
+  initRoute(); /* v7.9: sezione/scheda dall'indirizzo, ricarica sul posto */
 }
 document.addEventListener("DOMContentLoaded", init);
 
@@ -2125,22 +2311,71 @@ window.UM_BACKUP = { backupData, validateBackup };
 window.UM_THEME = { THEME_PREFS, resolveTheme, setThemePref, applyTheme, get pref() { return themePref; } };
 window.UM_CONTENT = { CONTENT_WARNINGS, CHAR_CONTENT_WARNINGS, contentWarning, charContentWarning, isExplicitContent, visibleContent, hiddenExplicitCount, setContentPrefs, get prefs() { return { showContentWarnings, hideExplicitContent }; } };
 
-/* ---------- 6. Offline PWA ---------- */
+/* ---------- 6. Offline PWA (v7.9 Pacchetto F) ---------- */
+const OFFLINE_IMAGE_LIMIT = 140; /* limite dichiarato in Aiuto */
+function updateOfflineBanner() {
+  const b = $("#offlineBanner");
+  if (b) b.hidden = navigator.onLine !== false;
+}
+async function prepareOfflineImages() {
+  /* Prepara in sottofondo le illustrazioni principali (111 file,
+     circa 11 MB) a app già aperta, piano piano. Risparmio dati e
+     connessioni lentissime vengono rispettati: in quel caso restano
+     disponibili solo le immagini già viste, dichiarato in Aiuto. */
+  try {
+    if (!navigator.onLine || !("caches" in window) || !ART?.offlineAssets) return;
+    const conn = navigator.connection;
+    if (conn && (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || ""))) return;
+    const cache = await caches.open("um-images-v1");
+    const missing = [];
+    for (const path of ART.offlineAssets().slice(0, OFFLINE_IMAGE_LIMIT)) {
+      if (!(await cache.match(path))) missing.push(path);
+    }
+    for (const path of missing) {
+      if (!navigator.onLine) return;
+      try { await fetch(path); } catch { /* riproverà alla prossima apertura */ }
+      await new Promise(r => setTimeout(r, 120)); /* piano, senza impuntare lo scorrimento */
+    }
+  } catch { /* offline parziale: l'app funziona comunque */ }
+}
+function scheduleOfflinePrep() {
+  const run = () => prepareOfflineImages();
+  if ("requestIdleCallback" in window) requestIdleCallback(run, { timeout: 8000 });
+  else setTimeout(run, 4000);
+}
 function initOffline() {
+  updateOfflineBanner();
+  window.addEventListener("online", () => { updateOfflineBanner(); scheduleOfflinePrep(); });
+  window.addEventListener("offline", updateOfflineBanner);
   if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (reloading) return; reloading = true; location.reload();
+  });
   navigator.serviceWorker.register("sw.js").then(reg => {
+    const showBanner = () => { const b = $("#updateBanner"); if (b) b.hidden = false; };
+    if (reg.waiting && navigator.serviceWorker.controller) showBanner();
     reg.addEventListener("updatefound", () => {
       const worker = reg.installing;
       if (!worker) return;
       worker.addEventListener("statechange", () => {
-        if (worker.state === "installed" && navigator.serviceWorker.controller) {
-          const banner = $("#updateBanner");
-          if (banner) banner.hidden = false;
-        }
+        if (worker.state === "installed" && navigator.serviceWorker.controller) showBanner();
       });
     });
+    /* Controllo aggiornamenti al ritorno in primo piano, max ogni 30 min */
+    let lastCheck = Date.now();
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && Date.now() - lastCheck > 30 * 60 * 1000) {
+        lastCheck = Date.now(); reg.update().catch(() => {});
+      }
+    });
+    scheduleOfflinePrep();
   }).catch(() => { /* offline non disponibile: l'app funziona comunque online */ });
-  $("#updateReload")?.addEventListener("click", () => location.reload());
+  $("#updateReload")?.addEventListener("click", async () => {
+    const reg = await navigator.serviceWorker.getRegistration().catch(() => null);
+    if (reg?.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
+    else location.reload();
+  });
   $("#checkUpdateBtn")?.addEventListener("click", async () => {
     const m = $("#checkUpdateMsg");
     try {
@@ -2149,11 +2384,13 @@ function initOffline() {
       await reg.update();
       if (m) m.textContent = reg.waiting || reg.installing
         ? "Nuova versione trovata: tocca «Aggiorna ora» nell'avviso in basso."
-        : "Sei già all'ultima versione (v7.8).";
+        : "Sei già all'ultima versione (v7.9).";
     } catch { if (m) m.textContent = "Non riesco a controllare ora: riprova con la connessione attiva."; }
   });
   $("#updateDismiss")?.addEventListener("click", () => { $("#updateBanner").hidden = true; });
 }
+window.UM_ROUTER = { VIEWS, parseRoute, buildRoute, get current() { return currentRoute; } };
+window.UM_OFFLINE = { OFFLINE_IMAGE_LIMIT, prepareOfflineImages };
 
 /* ---------- Fase 1 v5.1: statistiche, spoiler, episodi ---------- */
 function setSpoilerLevel(v) {
