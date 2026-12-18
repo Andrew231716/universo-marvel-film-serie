@@ -87,9 +87,9 @@ assert.match(app, /hiddenNote\(hiddenN\)/);
 // Misure e versione
 assert.match(css, /\.top-check\{[^}]*min-height:44px/);
 assert.match(css, /\.content-warning\{/);
-assert.match(html, /style\.css\?v=7\.9/);
-assert.match(html, /app\.js\?v=7\.9/);
+assert.match(html, /style\.css\?v=7\.10/);
+assert.match(html, /app\.js\?v=7\.10/);
 assert.match(html, /v7\.7 · Avvisi contenuti/);
-assert.match(sw, /um-v7\.9-/);
-assert.match(sw, /\?v=7\.9/);
+assert.match(sw, /um-v7\.10-/);
+assert.match(sw, /\?v=7\.10/);
 console.log("OK package D: classificazione prudente, etichette prima di guardare, filtro con conteggi, predefiniti, backup, v7.7");

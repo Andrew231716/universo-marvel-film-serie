@@ -24,7 +24,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.svg">
-<link rel="stylesheet" href="css/style.css?v=7.9">
+<link rel="stylesheet" href="css/style.css?v=7.10">
 </head>
 <body>
 <a class="skip" href="#main">Salta al contenuto</a>
@@ -441,6 +441,7 @@
     </div>
     <div class="section-head"><h2>Novità</h2><p>Cosa è cambiato, versione per versione.</p></div>
     <div class="changelog">
+      <article class="guide-card"><h3>v7.10 · Menu completo col pollice</h3><p>La barra inferiore mantiene le 5 scorciatoie e aggiunge <strong>☰ Tutte</strong>: si apre un foglio con <strong>tutte le 14 sezioni</strong> a griglia, icone ed etichette chiare, sezione attuale evidenziata e pulsanti grandi per il pollice. Quiz, Uscite, Traguardi, Confronto, Maratona, La mia lista e Aiuto non sono più nascosti. La schermata iniziale è più breve e non blocca i tocchi.</p></article>
       <article class="guide-card"><h3>v7.9 · Navigazione vera e offline completo</h3><p>Ogni sezione e scheda ha il suo <strong>indirizzo</strong> condivisibile: il tasto <strong>indietro</strong> chiude le schede e torna alla sezione precedente, ricaricando <strong>resti sul posto</strong> con filtri e «Mostra altri» ripristinati. Offline le <strong>111 illustrazioni principali</strong> (circa 11 MB, limite 140) si preparano in sottofondo rispettando il risparmio dati, con avviso «Sei offline» e segnaposto chiaro se qualcosa manca. La nuova versione aspetta il tuo tocco su <strong>Aggiorna ora</strong>, senza attivarsi a metà sessione.</p></article>
       <article class="guide-card"><h3>v7.8 · Aspetto chiaro e scuro</h3><p>Da <strong>⚙ Impostazioni</strong> scegli <strong>☀️ Chiaro</strong>, <strong>🌙 Scuro</strong> o <strong>📱 Automatico</strong> (predefinito: segue il tuo iPhone, anche quando cambia da solo la sera). Il tocco cambia i colori subito, senza ricaricare, e all'avvio non si vede il tema sbagliato. Il tema chiaro è curato in tutte le sezioni mantenendo oro, cremisi e illustrazioni dipinte; la scelta è salvata e inclusa nel backup.</p></article>
       <article class="guide-card"><h3>v7.7 · Avvisi contenuti</h3><p>Prima di guardare vedi un'etichetta discreta sui titoli con <strong>spiritismo esplicito</strong> (riti, sedute/evocazioni, medium, culti, patti oscuri) e su quelli con <strong>temi occulti o spirituali</strong> (stregoneria, Darkhold, resurrezione mistica, piano ancestrale). La magia fantasy ordinaria da sola non viene etichettata. In ⚙ Impostazioni puoi spegnere gli avvisi o nascondere i titoli con spiritismo esplicito da liste, ricerca e percorso: i conteggi dichiarano quanti sono nascosti. I titoli recenti non verificati sono segnati «da verificare», senza inventare scene.</p></article>
@@ -481,7 +482,7 @@
   <div class="footer-logo"><img data-raster="assets/logo.webp.b64" alt="" loading="lazy" width="512" height="512"><div class="hero-wordmark"><span>UNIVERSO <strong>MARVEL</strong></span><small>FILM &amp; SERIE</small></div></div>
   <p><strong>Universo Marvel — Film &amp; Serie</strong> è un progetto fan non ufficiale, gratuito e senza pubblicità. Non è affiliato a Marvel, Disney o Sony. Tutti i nomi di personaggi e titoli appartengono ai rispettivi proprietari. Testi e illustrazioni dipinte di questa guida sono originali, creati per Andrea; nessun poster, logo, fotogramma o artwork ufficiale è utilizzato.</p>
   <p><button class="linklike" data-nav="aiuto">Aiuto, installazione iPhone e novità →</button></p>
-  <p class="muted">Copertura: film MCU e serie Disney+ usciti fino a dicembre 2026, più i principali titoli Marvel di altri universi. I titoli futuri sono segnati “in arrivo” solo se annunciati con data. <span id="buildMarker">v7.9 · Navigazione vera con indirizzo per sezione e scheda, offline con illustrazioni preparate</span></p>
+  <p class="muted">Copertura: film MCU e serie Disney+ usciti fino a dicembre 2026, più i principali titoli Marvel di altri universi. I titoli futuri sono segnati “in arrivo” solo se annunciati con data. <span id="buildMarker">v7.10 · Menu completo col pollice: tutte le 14 sezioni dalla barra inferiore</span></p>
 </footer>
 
 <nav class="bottomnav" aria-label="Navigazione rapida">
@@ -490,7 +491,34 @@
   <button data-nav="personaggi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 6.2L21 9l-4.8 4.4L17.5 20 12 16.8 6.5 20l1.3-6.6L3 9l6.4-.8z" fill="currentColor"/></svg><span>Eroi</span></button>
   <button data-nav="collegamenti"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3.4" fill="currentColor"/><circle cx="18" cy="9" r="3.4" fill="currentColor"/><circle cx="10" cy="18" r="3.4" fill="currentColor"/><path d="M9 7l6 1M8 9l1.4 5.6M15.4 11.4l-3 4" stroke="currentColor" stroke-width="2"/></svg><span>Legami</span></button>
   <button data-nav="percorsi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" fill="currentColor"/></svg><span>Percorsi</span></button>
+  <button id="menuBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="menuSheet" aria-label="Apri il menu con tutte le sezioni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Tutte</span></button>
 </nav>
+
+<div id="menuSheet" class="menu-sheet" hidden role="dialog" aria-modal="true" aria-label="Tutte le sezioni">
+  <div class="menu-card">
+    <div class="menu-head">
+      <div><h2>Tutte le sezioni</h2><p>Scegli dove andare: la sezione attuale è evidenziata.</p></div>
+      <button id="menuClose" class="icon-btn" type="button" aria-label="Chiudi il menu">✕</button>
+    </div>
+    <button id="menuSearch" class="menu-search" type="button">⌕ Cerca titolo o personaggio</button>
+    <nav class="menu-grid" aria-label="Menu completo">
+      <button data-nav="home"><span aria-hidden="true">🏠</span>Home</button>
+      <button data-nav="timeline"><span aria-hidden="true">🎬</span>Timeline</button>
+      <button data-nav="personaggi"><span aria-hidden="true">⭐</span>Personaggi</button>
+      <button data-nav="collegamenti"><span aria-hidden="true">🔗</span>Collegamenti</button>
+      <button data-nav="fasi"><span aria-hidden="true">🪐</span>Fasi &amp; Saghe</button>
+      <button data-nav="percorsi"><span aria-hidden="true">✓</span>Percorsi</button>
+      <button data-nav="mia-lista"><span aria-hidden="true">❤️</span>La mia lista</button>
+      <button data-nav="planner"><span aria-hidden="true">🍿</span>Maratona</button>
+      <button data-nav="quiz"><span aria-hidden="true">❓</span>Quiz</button>
+      <button data-nav="traguardi"><span aria-hidden="true">🏆</span>Traguardi</button>
+      <button data-nav="confronto"><span aria-hidden="true">⚖️</span>Confronto</button>
+      <button data-nav="altri"><span aria-hidden="true">🌌</span>Altri universi</button>
+      <button data-nav="uscite"><span aria-hidden="true">📅</span>Prossime uscite</button>
+      <button data-nav="aiuto"><span aria-hidden="true">💡</span>Aiuto &amp; Novità</button>
+    </nav>
+  </div>
+</div>
 
 <div id="bulkToast" class="bulk-toast" hidden role="status" aria-live="polite">
   <span id="bulkToastText"></span>
@@ -523,6 +551,6 @@
 <script src="js/data-titles.js"></script>
 <script src="js/data-people.js"></script>
 <script src="js/art.js"></script>
-<script src="js/app.js?v=7.9"></script>
+<script src="js/app.js?v=7.10"></script>
 </body>
 </html>

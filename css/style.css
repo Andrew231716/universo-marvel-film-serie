@@ -1348,3 +1348,56 @@ html[data-theme="chiaro"] .offline-banner{background:rgba(255,250,240,.97);color
 .update-banner .btn{min-height:44px}
 img.raster-missing{background:linear-gradient(135deg,#23234a,#14142a);color:#cfc9e8;font-size:.8rem;font-weight:700;text-align:center;object-fit:contain;padding:8px;box-sizing:border-box}
 html[data-theme="chiaro"] img.raster-missing{background:linear-gradient(135deg,#efe3cd,#e2d3b4);color:#5a4a2a}
+
+/* ============ v7.10 Pacchetto G tappa 1: menu completo col pollice ============ */
+/* Splash più breve e mai bloccante: era ~1,85s, ora ~0,85s, tocchi sempre liberi */
+.splash{animation:splash-out .45s ease .4s forwards;pointer-events:none}
+.splash img{animation-duration:.45s}
+/* Foglio menu: sale dal basso, sopra la barra, sotto le modali scheda */
+.menu-sheet{position:fixed;inset:0;z-index:75;background:rgba(3,5,14,.72);backdrop-filter:blur(8px);
+  display:flex;align-items:flex-end;justify-content:center;padding:12px 10px calc(84px + env(safe-area-inset-bottom))}
+.menu-sheet[hidden]{display:none}
+.menu-card{width:min(640px,100%);max-height:min(78vh,720px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  background:linear-gradient(160deg,rgba(34,40,78,.97),rgba(12,15,36,.98));border:1.5px solid rgba(245,197,66,.5);
+  border-radius:26px;padding:18px 16px 16px;box-shadow:0 24px 60px rgba(0,0,0,.6);animation:menu-up .22s ease}
+@keyframes menu-up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.menu-card{animation:none}}
+.menu-head{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.menu-head h2{margin:0;font-size:1.35rem}
+.menu-head p{margin:4px 0 0;color:var(--muted);font-size:.92rem}
+.menu-head .icon-btn{flex:none;width:48px;height:48px;font-size:1.1rem}
+.menu-search{width:100%;min-height:52px;margin:14px 0 12px;border-radius:16px;border:1.5px solid rgba(245,197,66,.55);
+  background:rgba(255,255,255,.07);color:inherit;font-weight:800;font-size:1rem;text-align:left;padding:12px 16px}
+.menu-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.menu-grid button{min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  border-radius:18px;border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);
+  color:inherit;font-weight:800;font-size:.92rem;line-height:1.15;padding:10px 6px;text-align:center}
+.menu-grid button span{font-size:1.45rem;line-height:1}
+.menu-grid button:active{transform:scale(.97)}
+.menu-grid button.active{background:linear-gradient(140deg,var(--crimson),var(--red));border-color:rgba(245,197,66,.65);color:#fff}
+body.menu-open{overflow:hidden}
+/* Barra inferiore a 6 voci: 5 scorciatoie + Tutte, etichette leggibili a 320px */
+@media (max-width:900px){
+  .bottomnav button{min-height:52px}
+  .bottomnav button span{font-size:.68rem;letter-spacing:0;white-space:nowrap}
+}
+@media (max-width:360px){
+  .bottomnav{left:6px;right:6px;padding:4px 2px}
+  .bottomnav button span{font-size:.62rem}
+  .bottomnav button svg{width:18px;height:18px}
+  .menu-grid{grid-template-columns:repeat(3,1fr);gap:8px}
+  .menu-grid button{min-height:72px;font-size:.86rem}
+}
+/* Tema chiaro */
+html[data-theme="chiaro"] .menu-sheet{background:rgba(60,44,18,.45)}
+html[data-theme="chiaro"] .menu-card{background:linear-gradient(160deg,#fffaf0,#f8efdc);border-color:rgba(154,107,0,.5);
+  box-shadow:0 24px 60px rgba(84,58,10,.35);color:var(--ink)}
+html[data-theme="chiaro"] .menu-head p{color:var(--muted)}
+html[data-theme="chiaro"] .menu-search{background:rgba(255,255,255,.8);border-color:rgba(154,107,0,.5);color:var(--ink)}
+html[data-theme="chiaro"] .menu-grid button{background:rgba(255,255,255,.75);border-color:rgba(154,107,0,.35);color:var(--ink)}
+html[data-theme="chiaro"] .menu-grid button.active{color:#fff}
+/* Correzioni QA menu: colonne uguali anche a 320px, attiva leggibile in chiaro */
+.menu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.menu-grid button{min-width:0;overflow-wrap:break-word}
+html[data-theme="chiaro"] .menu-grid button.active{background:linear-gradient(140deg,var(--crimson),var(--red));color:#fff}
+@media (max-width:360px){.menu-grid button{font-size:.8rem;padding:8px 3px}}
