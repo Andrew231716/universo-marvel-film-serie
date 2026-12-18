@@ -43,9 +43,9 @@ assert.match(css, /\.menu-card\{[^}]*overflow-y:auto[^}]*-webkit-overflow-scroll
 assert.match(css, /html\[data-theme="chiaro"\] \.menu-card/);
 assert.match(css, /\.splash\{animation:splash-out \.45s ease \.4s forwards;pointer-events:none\}/);
 // Versione
-assert.match(html, /style\.css\?v=7\.12/);
-assert.match(html, /app\.js\?v=7\.12/);
+assert.match(html, /style\.css\?v=7\.13/);
+assert.match(html, /app\.js\?v=7\.13/);
 assert.match(html, /v7\.10 · Menu completo col pollice/);
-assert.match(sw, /um-v7\.12-/);
-assert.match(sw, /\?v=7\.12/);
+assert.match(sw, /um-v7\.13-/);
+assert.match(sw, /\?v=7\.13/);
 console.log("OK package G1: menu 14 sezioni col pollice, 5 scorciatoie + Tutte, splash breve, v7.10");
