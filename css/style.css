@@ -1433,3 +1433,36 @@ html[data-theme="chiaro"] .quiz-notice{background:rgba(245,197,66,.22)}
   .ics-tools{padding:14px}
   .ics-tools .btn{width:100%}
 }
+
+/* ============ v7.13 · Contrasto tema chiaro (screenshot Andrea) ============ */
+/* Causa: la regola "superfici vetro" (background:var(--glass)) stava DOPO gli
+   sfondi dipinti di .tool-planner/.tool-quiz/.saga-card e li cancellava;
+   .tool-heroquiz non aveva mai avuto uno sfondo. In scuro il vetro è scuro e
+   si leggeva; in chiaro il vetro è crema ma il testo restava chiaro: schede
+   illeggibili. Ora ogni scheda strumento/saga ha fondo scuro vero sempre,
+   con la scena dipinta sopra quando arriva (fallback dichiarato nel CSS). */
+.tool-card,.saga-card{background-color:#14142a;color:#f7f3ea}
+.tool-planner{background-image:linear-gradient(110deg,rgba(6,26,18,.94),rgba(10,8,24,.72)),var(--bg-battaglia,linear-gradient(130deg,#0d3a2a,#14142a))}
+.tool-heroquiz{background-image:linear-gradient(110deg,rgba(42,8,32,.94),rgba(10,8,24,.72)),var(--bg-gemme,linear-gradient(130deg,#4a0d3a,#14142a))}
+.tool-mylist{background-image:linear-gradient(150deg,#123a6e,#3d1160)}
+.tool-quiz{background-image:linear-gradient(110deg,rgba(26,10,52,.94),rgba(10,8,24,.72)),var(--bg-magia,linear-gradient(130deg,#2a0d4a,#14142a))}
+.saga-card.infinity{background-image:linear-gradient(120deg,rgba(24,8,44,.92),rgba(74,16,48,.72)),var(--bg-gemme,linear-gradient(120deg,#2a0d4a,#14142a));background-size:cover;background-position:center}
+.saga-card.multiverse{background-image:linear-gradient(120deg,rgba(6,32,52,.92),rgba(61,17,96,.72)),var(--bg-multiverso,linear-gradient(120deg,#0d2a4a,#14142a));background-size:cover;background-position:center}
+.tool-card p,.saga-card p{color:#e6e1f5}
+.tool-card .btn-red,.saga-card .btn-red{color:#fff;background:linear-gradient(120deg,#8f0a24,#c8102e 60%,#e04a1f);border-color:rgba(245,197,66,.65)}
+/* Intestazioni illustrate: fondo scuro di base anche prima che la scena
+   dipinta arrivi in sottofondo o se offline non è ancora preparata */
+.section-head.big{background-color:#14142a;color:#f7f3ea}
+.section-head.big p{color:#e6e1f5}
+/* Audit contrasto chiaro: etichette oro solo su fondo scuro, altrove oro scuro */
+html[data-theme="chiaro"] .kicker{color:#7c5600}
+html[data-theme="chiaro"] .hero .kicker,html[data-theme="chiaro"] .section-head.big .kicker,
+html[data-theme="chiaro"] .tool-card .kicker,html[data-theme="chiaro"] .saga-card .kicker{color:#ffe08a}
+html[data-theme="chiaro"] .graph-box{color:#e6e1f5}
+html[data-theme="chiaro"] .graph-box .muted{color:#c3c8e2}
+html[data-theme="chiaro"] .tcover-year{color:#ffe08a;border-color:#f5c542}
+html[data-theme="chiaro"] .skip{background:#ffe08a;color:#211a2e}
+.chip.content-chip.cw-esplicito{background:#b91c1c}
+.chip.content-chip.cw-occulti{background:#6d28d9}
+html[data-theme="chiaro"] .tool-card .btn-red,html[data-theme="chiaro"] .saga-card .btn-red{
+  color:#fff;background:linear-gradient(120deg,#8f0a24,#c8102e 60%,#e04a1f);border-color:rgba(245,197,66,.65)}

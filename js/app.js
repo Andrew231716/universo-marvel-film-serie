@@ -2681,7 +2681,7 @@ function initOffline() {
       await reg.update();
       if (m) m.textContent = reg.waiting || reg.installing
         ? "Nuova versione trovata: tocca «Aggiorna ora» nell'avviso in basso."
-        : "Sei già all'ultima versione (v7.12).";
+        : "Sei già all'ultima versione (v7.13).";
     } catch { if (m) m.textContent = "Non riesco a controllare ora: riprova con la connessione attiva."; }
   });
   $("#updateDismiss")?.addEventListener("click", () => { $("#updateBanner").hidden = true; });

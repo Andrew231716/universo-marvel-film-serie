@@ -90,9 +90,9 @@ assert.match(css, /html\[data-theme="chiaro"\] \.path-summary/, "riepilogo in te
 assert.match(css, /#pathTabs \.seg\{min-height:44px;/, "tab a misura di dito");
 
 // Versione coerente
-assert.match(html, /style\.css\?v=7\.12/);
-assert.match(html, /app\.js\?v=7\.12/);
+assert.match(html, /style\.css\?v=7\.13/);
+assert.match(html, /app\.js\?v=7\.13/);
 assert.match(html, /v7\.11 · Universo completo/);
-assert.match(sw, /um-v7\.12-/);
-assert.match(sw, /\?v=7\.12/);
+assert.match(sw, /um-v7\.13-/);
+assert.match(sw, /\?v=7\.13/);
 console.log("OK package G2: Universo completo 90 titoli ordine dichiarato, prossimo/blocco, Continua, routing/backup, v7.11");
