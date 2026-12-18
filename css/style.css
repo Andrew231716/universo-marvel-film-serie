@@ -1103,3 +1103,25 @@ h1,h2,h3,p,li,.chip,.btn{overflow-wrap:break-word}
 .char-card{contain-intrinsic-size:auto 420px}
 .path-list li{contain-intrinsic-size:auto 130px}
 .reveal-flash{outline:3px solid var(--gold)!important;outline-offset:3px;transition:outline-color .3s}
+
+/* v7.6 Pacchetto C: Continua a guardare + visti in blocco */
+.continue-watch{margin:16px 0 4px;padding:14px;border:1.5px solid rgba(245,197,66,.55);border-radius:18px;background:rgba(10,13,32,.55)}
+.continue-watch h3{margin:0 0 10px}
+.continue-actions{align-items:center}
+.continue-seen{min-height:48px}
+.bulk-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 14px;border-radius:999px;border:1.5px solid rgba(245,197,66,.65);background:rgba(245,197,66,.12);color:#fff8e6;font-weight:800;text-align:center}
+.bulk-btn:disabled{opacity:.45}
+.phase-actions{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 4px}
+.path-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bulk-toast{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:90;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:18px;border:1.5px solid var(--gold);background:rgba(10,13,32,.96);color:#fff;box-shadow:0 16px 40px rgba(0,0,0,.55);font-weight:700}
+.bulk-toast[hidden]{display:none}
+.bulk-toast .icon-btn{flex:none;width:44px;height:44px}
+@media (max-width:640px){
+  .continue-watch{padding:12px}
+  .continue-actions .btn{width:100%}
+  .phase-actions .bulk-btn{flex:1 1 100%}
+  .path-actions{width:100%}
+  .path-actions .bulk-btn,.path-actions .watched-btn{flex:1 1 42%;min-height:44px}
+  .bulk-toast{bottom:calc(70px + env(safe-area-inset-bottom))}
+}
+.watched-btn{min-height:44px}
