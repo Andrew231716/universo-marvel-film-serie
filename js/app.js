@@ -273,7 +273,11 @@ function watchedBtn(t) {
   const on = watched.has(t.id);
   return `<button class="watched-btn ${on ? "on" : ""}" data-watched="${t.id}" aria-pressed="${on}">${on ? "✓ Visto" : "Segna come visto"}</button>`;
 }
-function titleCard(t, posLabel) {
+function bulkUntilBtn(t, context) {
+  if (isUpcoming(t)) return "";
+  return `<button class="bulk-btn" type="button" data-bulk-until="${t.id}" data-bulk-context="${context}" aria-label="Segna visti fino a ${esc(t.title)}">✓✓ Visti fino a qui</button>`;
+}
+function titleCard(t, posLabel, context = "scheda") {
   const [lead, second] = leadChars(t);
   return `<article class="title-card" data-open-title="${t.id}" tabindex="0" role="button" aria-label="Dettaglio: ${esc(t.title)}">
     <div class="tcover">${ART.cover(t, lead, second)}<span class="tcover-year">${t.year}</span></div>
@@ -287,7 +291,7 @@ function titleCard(t, posLabel) {
     ${isEpisodic(t) ? `<p class="muted small">Episodi visti: ${seenEpisodes(t)}/${episodeCount(t)}</p>` : ""}
     ${t.approx ? `<p class="approx">◐ Collocazione cronologica approssimativa${t.chronoLabel ? " · " + esc(t.chronoLabel) : ""}</p>` : (t.chronoLabel ? `<p class="muted small">Nella storia: ${esc(t.chronoLabel)}</p>` : "")}
     ${personalCardLine(t)}
-    <div class="card-foot">${watchedBtn(t)}${personalBtns(t)}<span class="muted small">Tocca per dettagli →</span></div>
+    <div class="card-foot">${watchedBtn(t)}${bulkUntilBtn(t, context)}${personalBtns(t)}<span class="muted small">Tocca per dettagli →</span></div>
     </div>
   </article>`;
 }
@@ -324,8 +328,8 @@ document.addEventListener("keydown", e => {
 function refreshWatchedUI() {
   ifRendered("timeline", renderTimeline); ifRendered("percorsi", () => { renderPath(); updateProgress(); renderStats(); });
   ifRendered("fasi", renderPhases); ifRendered("altri", renderAltri);
-  renderContinue(); ifRendered("planner", () => renderPlannerSaved());
-  renderBadges(); ifRendered("mia-lista", renderMyList);
+  renderContinue(); renderDaily(); ifRendered("planner", () => renderPlannerSaved());
+  renderBadges(); ifRendered("mia-lista", renderMyList); ifRendered("confronto", renderCompare);
 }
 
 /* ---------- Timeline ---------- */
@@ -356,7 +360,7 @@ function renderTimeline() {
   $("#timelineList").innerHTML = pageSlice("timeline", list).map((t, i) => `
     <div class="t-item">
       <div class="t-badge" style="background:${esc(t.color || "#e62429")}">${i + 1}<small>${t.year}</small></div>
-      ${titleCard(t, order === "release" ? `Uscita n. ${t.release}` : `Nella storia: ${t.chronoLabel || ""}`)}
+      ${titleCard(t, order === "release" ? `Uscita n. ${t.release}` : `Nella storia: ${t.chronoLabel || ""}`, "timeline")}
     </div>`).join("") || `<p class="muted">Nessun titolo con questi filtri. Tocca «Azzera filtri» per ripartire.</p>`;
   $("#timelineMore").innerHTML = moreHtml("timeline", list.length);
 }
@@ -491,7 +495,8 @@ function renderLinkList() {
 function renderPhases() {
   $("#phaseList").innerHTML = PHASES.map(p => {
     const titles = mcu.filter(t => t.phase === p.phase).sort((a, b) => a.release - b.release);
-    const seen = titles.filter(t => watched.has(t.id)).length;
+    const guardabili = titles.filter(t => !isUpcoming(t));
+    const seen = guardabili.filter(t => watched.has(t.id)).length;
     const strip = titles.slice(0, 8).map(t => leadChars(t)[0]).filter(Boolean)
       .filter((c, i, arr) => arr.findIndex(x => x.id === c.id) === i).slice(0, 6)
       .map(c => `<button class="saga-hero" data-open-char="${c.id}" aria-label="Scheda di ${esc(c.name)}">${ART.portrait(c)}</button>`).join("");
@@ -500,7 +505,11 @@ function renderPhases() {
       <span class="chip ${p.phase <= 3 ? "red" : "blue"}">${esc(p.saga)}</span>
       <h3>Fase ${p.phase} — ${esc(p.name.replace(/^Fase \d+\s*[—-]?\s*/, ""))} <span class="muted" style="font-size:.9rem">${esc(p.years)}</span></h3>
       <p><strong>Obiettivo:</strong> ${esc(p.goal)}</p><p class="muted">${esc(p.summary)}</p>
-      <p class="muted small">${titles.length} titoli · ${seen} visti</p>
+      <p class="muted small">${guardabili.length} titoli guardabili${titles.length > guardabili.length ? ` + ${titles.length - guardabili.length} in arrivo` : ""} · ${seen} visti</p>
+      <div class="phase-actions">
+        <button class="bulk-btn" type="button" data-bulk-phase="${p.phase}" data-bulk-mark="1" ${seen === guardabili.length ? "disabled" : ""}>✓✓ Segna Fase ${p.phase} come vista</button>
+        <button class="bulk-btn" type="button" data-bulk-phase="${p.phase}" data-bulk-mark="0" ${seen === 0 ? "disabled" : ""}>Segna Fase ${p.phase} come non vista</button>
+      </div>
       <div class="phase-titles">${titles.map(t =>
         `<button data-open-title="${t.id}" class="${watched.has(t.id) ? "done" : ""}">${watched.has(t.id) ? "✓ " : ""}${esc(t.title)} (${t.year})</button>`).join("")}</div>
     </article>`;
@@ -543,9 +552,9 @@ function renderPath() {
       <div class="path-main">
         <button class="title-link" data-open-title="${t.id}">${esc(t.title)}</button>
         <div class="meta">${metaChips(t)}</div>
-        <p class="muted" style="margin:0">${esc(t.why)}</p>
+        <p class="muted" style="margin:0">${esc(whyText(t))}</p>
       </div>
-      ${watchedBtn(t)}
+      <div class="path-actions">${watchedBtn(t)}${bulkUntilBtn(t, "percorsi")}</div>
     </li>`).join("") || `<p class="muted">Nessun titolo in questo percorso.</p>`;
   $("#pathMore").innerHTML = moreHtml("percorsi", list.length);
 }
@@ -571,7 +580,7 @@ function renderAltri() {
     const g = t.group || "Altri universi";
     const head = g !== lastGroup ? `<h3 class="subhead altri-group" style="grid-column:1/-1">${esc(g)}</h3>` : "";
     lastGroup = g;
-    return head + titleCard(t);
+    return head + titleCard(t, null, "altri");
   }).join("");
   $("#altriMore").innerHTML = moreHtml("altri", list.length);
 }
@@ -753,7 +762,7 @@ function openTitle(id) {
     ${recapHtml(t)}
     <p class="muted">Nella storia: ${esc(t.chronoLabel || "—")}${t.approx ? " (collocazione approssimativa)" : ""} · Ordine di uscita MCU n. ${t.universe === "MCU" ? t.release : "— (altro universo)"}</p>
     ${spoilerBlock(t.spoiler)}
-    <div class="card-foot">${watchedBtn(t)}</div>
+    <div class="card-foot">${watchedBtn(t)}${bulkUntilBtn(t, "scheda")}${t.phase && !isUpcoming(t) ? `<button class="bulk-btn" type="button" data-bulk-phase="${t.phase}" data-bulk-mark="1">✓✓ Segna Fase ${t.phase} come vista</button>` : ""}</div>
     ${personalTitleHtml(t)}
     ${t.orderNote ? `<div class="detail-box"><h4>🧭 Ordine consigliato in questo gruppo</h4><p>${esc(t.orderNote)}</p></div>` : ""}
     ${episodesHtml(t)}
@@ -1022,38 +1031,130 @@ function orderedTitles(mode) {
   return [...watchableMcu()].sort((a, b) => a.release - b.release);
 }
 
-/* ---------- 1. Continua da dove eri ---------- */
+/* ---------- v7.6 Pacchetto C: Continua a guardare vero + visti in blocco ---------- */
+const PATH_LABELS = { uscita: "ordine di uscita", cronologico: "ordine cronologico", essenziale: "percorso essenziale", personaggio: "percorso per personaggio" };
+/* Logica pura, provata dai test: prossimo titolo e cambi in blocco. */
+function continueState(list, seenSet) {
+  const nextIndex = list.findIndex(t => !seenSet.has(t.id));
+  return {
+    next: nextIndex >= 0 ? list[nextIndex] : null,
+    nextIndex,
+    seen: list.filter(t => seenSet.has(t.id)).length,
+    total: list.length,
+  };
+}
+function bulkUntilIds(list, id) {
+  const i = list.findIndex(t => t.id === id);
+  return i < 0 ? [] : list.slice(0, i + 1).map(t => t.id);
+}
+function bulkChanged(ids, seenSet, mark) {
+  return ids.filter(id => mark ? !seenSet.has(id) : seenSet.has(id));
+}
+/* Fine logica pura Pacchetto C */
+
+let bulkUndoSnapshot = null, bulkToastTimer = null;
+function snapshotProgress() {
+  return {
+    watched: [...watched],
+    episodes: JSON.parse(JSON.stringify(episodes)),
+    viewings: JSON.parse(JSON.stringify(personal.viewings)),
+  };
+}
+function showBulkToast(message, snapshot) {
+  const toast = $("#bulkToast");
+  if (!toast) return;
+  bulkUndoSnapshot = snapshot || null;
+  $("#bulkToastText").textContent = message;
+  $("#bulkUndo").hidden = !snapshot;
+  toast.hidden = false;
+  clearTimeout(bulkToastTimer);
+  bulkToastTimer = setTimeout(() => { toast.hidden = true; bulkUndoSnapshot = null; }, 14000);
+}
+function applyBulk(ids, mark, confirmText, doneText) {
+  const changed = bulkChanged(ids, watched, mark);
+  if (!changed.length) {
+    showBulkToast(mark ? "Sono già tutti segnati come visti: non ho cambiato nulla." : "Sono già tutti segnati come non visti: non ho cambiato nulla.", null);
+    return;
+  }
+  if (!confirm(confirmText.replace("{n}", changed.length).replace("{titoli}", changed.length === 1 ? "titolo" : "titoli"))) return;
+  const snapshot = snapshotProgress();
+  changed.forEach(id => {
+    const t = byId.get(id);
+    if (mark) {
+      watched.add(id);
+      markFirstViewing(id);
+      if (t && isEpisodic(t)) episodes[id] = Array.from({ length: episodeCount(t) }, (_, i) => i + 1);
+    } else {
+      watched.delete(id);
+      if (t && isEpisodic(t)) episodes[id] = [];
+    }
+  });
+  store.watched = watched;
+  saveEpisodes();
+  savePersonal();
+  refreshWatchedUI();
+  if (currentModalTitle && !$("#modal").hidden) openTitle(currentModalTitle);
+  showBulkToast(doneText.replace("{n}", changed.length).replace("{titoli}", changed.length === 1 ? "titolo" : "titoli"), snapshot);
+}
+function bulkContext(context, t) {
+  if (t.universe !== "MCU" || context === "altri")
+    return { list: [...altri].filter(x => !isUpcoming(x)).sort((a, b) => a.release - b.release), label: "Altri universi, ordine di uscita" };
+  if (context === "timeline")
+    return { list: [...watchableMcu()].sort((a, b) => a[order] - b[order]), label: order === "release" ? "Timeline, ordine di uscita" : "Timeline, ordine cronologico" };
+  const path = orderedTitles(currentPath);
+  if (context === "percorsi" || path.some(x => x.id === t.id))
+    return { list: path, label: `percorso scelto (${PATH_LABELS[currentPath]})` };
+  return { list: orderedTitles("uscita"), label: "ordine di uscita" };
+}
+document.addEventListener("click", e => {
+  const until = e.target.closest("[data-bulk-until]");
+  const phaseBtn = e.target.closest("[data-bulk-phase]");
+  if (e.target.closest("#bulkUndo")) {
+    if (!bulkUndoSnapshot) return;
+    watched = new Set(bulkUndoSnapshot.watched);
+    episodes = bulkUndoSnapshot.episodes;
+    personal.viewings = bulkUndoSnapshot.viewings;
+    store.watched = watched; saveEpisodes(); savePersonal();
+    bulkUndoSnapshot = null;
+    $("#bulkToast").hidden = true;
+    refreshWatchedUI();
+    if (currentModalTitle && !$("#modal").hidden) openTitle(currentModalTitle);
+    showBulkToast("Fatto: ho annullato l'ultima modifica in blocco.", null);
+    return;
+  }
+  if (e.target.closest("#bulkToastClose")) { $("#bulkToast").hidden = true; bulkUndoSnapshot = null; return; }
+  if (!until && !phaseBtn) return;
+  e.stopPropagation();
+  if (until) {
+    const t = byId.get(until.dataset.bulkUntil);
+    if (!t || isUpcoming(t)) return;
+    const { list, label } = bulkContext(until.dataset.bulkContext, t);
+    applyBulk(bulkUntilIds(list, t.id), true,
+      `Segnare come visti {n} {titoli} fino a «${t.title}» (${label})?\n\nI titoli già visti restano come sono. Dopo potrai annullare.`,
+      "✅ Segnati come visti {n} {titoli} fino a qui.");
+    return;
+  }
+  const phase = +phaseBtn.dataset.bulkPhase, mark = phaseBtn.dataset.bulkMark === "1";
+  const ids = watchableMcu().filter(t => t.phase === phase).sort((a, b) => a.release - b.release).map(t => t.id);
+  applyBulk(ids, mark,
+    mark
+      ? `Segnare tutta la Fase ${phase} come vista?\n\nCambiano {n} {titoli} guardabili (i titoli in arrivo non vengono toccati). Dopo potrai annullare.`
+      : `Segnare tutta la Fase ${phase} come non vista?\n\nCambiano {n} {titoli}. Le altre fasi non vengono toccate. Dopo potrai annullare.`,
+    mark ? `✅ Fase ${phase} segnata come vista ({n} {titoli}).` : `Fase ${phase} segnata come non vista ({n} {titoli}).`);
+});
+
+/* ---------- 1. Continua a guardare ---------- */
 function renderContinue() {
   const box = $("#continueBox");
   if (!box) return;
-  const total = watchableMcu().length;
-  const seen = watchableMcu().filter(t => watched.has(t.id)).length;
-  const pct = total ? Math.round(seen / total * 100) : 0;
   const list = orderedTitles(currentPath);
-  const next = list.find(t => !watched.has(t.id));
-  const remaining = watchableMcu().filter(t => !watched.has(t.id))
-    .reduce((sum, t) => sum + (durationMin(t) || 0), 0);
-  const pathLabel = { uscita: "ordine di uscita", cronologico: "ordine cronologico", essenziale: "percorso essenziale", personaggio: "percorso per personaggio" }[currentPath];
-  if (!next) {
-    box.innerHTML = `<div class="continue-done"><h2>🎉 Hai completato il percorso!</h2>
-      <p>Hai visto ${seen} di ${total} titoli MCU (${pct}%). Puoi rigiocare il quiz, provare un altro percorso o riguardare i tuoi preferiti.</p>
-      <div class="hero-cta"><button class="btn btn-red" data-nav="quiz">Gioca al quiz</button>
-      <button class="btn btn-ghost" data-nav="percorsi">Cambia percorso</button></div></div>`;
-    return;
-  }
-  const [lead] = leadChars(next);
-  box.innerHTML = `
-    <div class="continue-cover">${ART.cover(next, lead)}</div>
-    <div class="continue-body">
-      <p class="kicker">Continua da dove eri · ${esc(pathLabel)}</p>
-      <h2>${seen === 0 ? "Inizia da qui" : "Prossimo titolo"}: ${esc(next.title)}</h2>
-      <div class="meta">${metaChips(next)}</div>
-      <p>${esc(next.why)}</p>
-      <div class="progress-bar" role="progressbar" aria-label="Progresso MCU" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><div style="width:${pct}%"></div></div>
-      <p class="muted small">${seen} di ${total} titoli MCU guardabili visti (${pct}%) · tempo stimato per finire tutto: <strong>${fmtDuration(remaining)}</strong> <span class="muted">(serie stimate a ~45 min/episodio)</span></p>
-      <div class="hero-cta">
-        <button class="btn btn-red" data-open-title="${next.id}">Apri la scheda</button>
-        ${watchedBtn(next)}
+  const state = continueState(list, watched);
+  const next = state.next;
+  const mcuTotal = watchableMcu().length;
+  const mcuSeen = watchableMcu().filter(t => watched.has(t.id)).length;
+  const pct = state.total ? Math.round(state.seen / state.total * 100) : 0;
+  const pathLabel = PATH_LABELS[currentPath];
+  const pathSelect = `
         <label class="continue-order">Percorso
           <select id="continuePath" aria-label="Scegli il percorso per il prossimo titolo">
             <option value="uscita" ${currentPath === "uscita" ? "selected" : ""}>Prima volta (uscita)</option>
@@ -1061,9 +1162,38 @@ function renderContinue() {
             <option value="essenziale" ${currentPath === "essenziale" ? "selected" : ""}>Essenziale</option>
             ${currentPath === "personaggio" ? `<option value="personaggio" selected>Per personaggio</option>` : ""}
           </select>
-        </label>
+        </label>`;
+  if (!next) {
+    const allMcu = mcuSeen >= mcuTotal;
+    box.innerHTML = `<div class="continue-done"><p class="kicker">Continua a guardare · ${esc(pathLabel)}</p>
+      <h2>🎉 ${allMcu ? "Hai visto tutti i titoli MCU guardabili!" : "Hai completato questo percorso!"}</h2>
+      <p>${state.seen} di ${state.total} titoli di questo percorso visti · ${mcuSeen} di ${mcuTotal} titoli MCU guardabili (${mcuTotal ? Math.round(mcuSeen / mcuTotal * 100) : 0}%). I titoli in arrivo entreranno da soli quando usciranno.</p>
+      <div class="hero-cta"><button class="btn btn-red" data-nav="altri">Esplora Altri universi</button>
+      <button class="btn btn-ghost" data-nav="timeline">Rivedi la Timeline</button>
+      <button class="btn btn-ghost" data-nav="percorsi">Cambia percorso</button>
+      ${pathSelect}</div></div>`;
+  } else {
+    const [lead, second] = leadChars(next);
+    const remaining = list.filter(t => !watched.has(t.id))
+      .reduce((sum, t) => sum + (durationMin(t) || 0), 0);
+    const heading = state.seen === 0 ? `Inizia il percorso: ${next.title}` : `Prossimo titolo: ${next.title}`;
+    box.innerHTML = `
+    <div class="continue-cover">${ART.cover(next, lead, second)}</div>
+    <div class="continue-body">
+      <p class="kicker">▶ Continua a guardare · ${esc(pathLabel)}</p>
+      <h2>${esc(heading)}</h2>
+      <div class="meta">${metaChips(next)}</div>
+      <p>${esc(whyText(next))}</p>
+      <div class="progress-bar" role="progressbar" aria-label="Progresso del percorso scelto" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><div style="width:${pct}%"></div></div>
+      <p class="muted small"><strong>${state.seen} di ${state.total}</strong> titoli di questo percorso visti (${pct}%) · MCU: ${mcuSeen} di ${mcuTotal} guardabili · tempo stimato per finire il percorso: <strong>${fmtDuration(remaining)}</strong> <span class="muted">(serie stimate a ~45 min/episodio)</span></p>
+      <div class="continue-watch"><h3>📺 Guarda ora</h3>${watchLinksHtml(next)}</div>
+      <div class="hero-cta continue-actions">
+        <button class="btn btn-red" data-open-title="${next.id}">Apri la scheda</button>
+        <button class="btn btn-ghost continue-seen" type="button" data-watched="${next.id}" aria-pressed="false">✓ Segna visto</button>
+        ${pathSelect}
       </div>
     </div>`;
+  }
   $("#continuePath")?.addEventListener("change", e => {
     currentPath = e.target.value;
     resetPage("percorsi"); syncPathTabs(); ifRendered("percorsi", renderPath); renderContinue();
@@ -1803,7 +1933,7 @@ function initOffline() {
       await reg.update();
       if (m) m.textContent = reg.waiting || reg.installing
         ? "Nuova versione trovata: tocca «Aggiorna ora» nell'avviso in basso."
-        : "Sei già all'ultima versione (v7.5).";
+        : "Sei già all'ultima versione (v7.6).";
     } catch { if (m) m.textContent = "Non riesco a controllare ora: riprova con la connessione attiva."; }
   });
   $("#updateDismiss")?.addEventListener("click", () => { $("#updateBanner").hidden = true; });
