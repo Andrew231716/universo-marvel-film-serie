@@ -1401,3 +1401,14 @@ html[data-theme="chiaro"] .menu-grid button.active{color:#fff}
 .menu-grid button{min-width:0;overflow-wrap:break-word}
 html[data-theme="chiaro"] .menu-grid button.active{background:linear-gradient(140deg,var(--crimson),var(--red));color:#fff}
 @media (max-width:360px){.menu-grid button{font-size:.8rem;padding:8px 3px}}
+
+/* v7.11 Pacchetto G tappa 2: percorso Universo completo */
+#pathTabs{display:grid;grid-template-columns:repeat(3,1fr);border-radius:22px;flex:1 1 100%}
+#pathTabs .seg{min-height:44px;min-width:0;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15;padding:9px 4px}
+.path-summary{display:flex;flex-direction:column;gap:8px;background:var(--glass);border:1px solid rgba(255,255,255,.13);border-radius:20px;padding:14px 16px;margin:12px 0}
+.path-summary .btn{align-self:flex-start;min-height:44px}
+.path-list li.path-next{border-color:var(--gold);box-shadow:0 0 0 2px rgba(245,197,66,.45),0 12px 30px rgba(0,0,0,.42)}
+.path-next-badge{display:inline-block;margin-bottom:6px}
+html[data-theme="chiaro"] .path-summary{background:rgba(255,255,255,.72);border-color:rgba(122,84,0,.35)}
+html[data-theme="chiaro"] .path-list li.path-next{box-shadow:0 0 0 2px rgba(180,120,0,.5)}
+@media (max-width:640px){#pathTabs .seg{white-space:normal;line-height:1.15}}

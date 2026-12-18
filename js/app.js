@@ -255,7 +255,7 @@ let currentModalTitle = null, currentModalChar = null, charOrder = "release";
 const savedOrder = (() => { try { return localStorage.getItem("um-order"); } catch { return null; } })();
 let order = savedOrder === "chrono" ? "chrono" : "release";
 const savedPath = (() => { try { return localStorage.getItem("um-path"); } catch { return null; } })();
-let currentPath = ["uscita", "cronologico", "essenziale", "personaggio"].includes(savedPath) ? savedPath : "uscita";
+let currentPath = ["uscita", "cronologico", "essenziale", "personaggio", "completo"].includes(savedPath) ? savedPath : "uscita";
 let selectedGraphTitle = null;
 
 const $ = s => document.querySelector(s);
@@ -314,7 +314,7 @@ function revealTitleInLists(id) {
         renderTimeline();
       }
     }
-    const path = pathTitles();
+    const path = visibleContent(pathTitles());
     const pi = path.findIndex(x => x.id === id);
     if (pi >= 0) { expandToIndex("percorsi", pi); pendingReveal.percorsi = `#pathList [data-open-title="${id}"]`; ifRendered("percorsi", renderPath); }
   } else {
@@ -322,6 +322,9 @@ function revealTitleInLists(id) {
     expandToIndex("altri", sorted.findIndex(x => x.id === id));
     pendingReveal.altri = `#altriList [data-open-title="${id}"]`;
     ifRendered("altri", renderAltri);
+    const path = visibleContent(pathTitles());
+    const pi = path.findIndex(x => x.id === id);
+    if (pi >= 0) { expandToIndex("percorsi", pi); pendingReveal.percorsi = `#pathList [data-open-title="${id}"]`; ifRendered("percorsi", renderPath); }
   }
 }
 function revealCharInList(id) {
@@ -435,7 +438,7 @@ function applyParams(view, params) {
     resetPage("collegamenti");
   } else if (view === "percorsi") {
     const path = params.get("percorso");
-    if (["uscita","cronologico","essenziale","personaggio"].includes(path)) currentPath = path;
+    if (["uscita","cronologico","essenziale","personaggio","completo"].includes(path)) currentPath = path;
     if (params.get("personaggio") && charById.has(params.get("personaggio"))) setVal("#pathCharacter", params.get("personaggio"));
     syncPathTabs(); resetPage("percorsi");
   } else if (view === "altri") resetPage("altri");
@@ -584,6 +587,16 @@ document.addEventListener("click", e => {
   if (nav) { show(nav.dataset.nav); return; }
   const p = e.target.closest("[data-path]");
   if (p) { currentPath = p.dataset.path; resetPage("percorsi"); syncPathTabs(); ifRendered("percorsi", renderPath); show("percorsi"); }
+  const pn = e.target.closest("[data-path-next]");
+  if (pn) {
+    const list = visibleContent(pathTitles());
+    const idx = list.findIndex(t => t.id === pn.dataset.pathNext);
+    if (idx >= 0) {
+      expandToIndex("percorsi", idx); renderPath(); syncRouteParams();
+      document.querySelector(`#pathList [data-open-title="${pn.dataset.pathNext}"]`)
+        ?.closest("li")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
 });
 
 /* ---------- Home ---------- */
@@ -892,11 +905,23 @@ const PATH_INFO = {
   cronologico: "Gli eventi nell'ordine in cui accadono nella storia. Bello per un secondo giro: alcuni titoli del multiverso restano approssimativi.",
   essenziale: "Solo le tappe fondamentali per capire il quadro generale, senza guardare tutto. Puoi sempre aggiungere il resto dopo.",
   personaggio: "Tutti i titoli chiave di un personaggio, in ordine di uscita. Perfetto se hai un eroe preferito.",
+  completo: "Universo completo: tutti i 90 titoli (MCU + Altri universi) in un unico percorso, in ordine di uscita. Criterio dichiarato: conta l'anno di prima uscita; le voci raggruppate (trilogie e saghe, es. Blade o X-Men Fox) stanno nell'anno del primo titolo e contano come una voce sola. A parità di anno vengono prima i titoli MCU nel loro ordine di uscita, poi gli Altri universi. Non è un ordine ufficiale: è un modo semplice e onesto per non perdere niente.",
 };
+/* v7.11 Pacchetto G tappa 2: ordine completo dichiarato, logica pura.
+   Anno di prima uscita; raggruppati nell'anno del primo titolo;
+   a parità di anno MCU (ordine di uscita) prima di Altri universi. */
+function completeTitles(list) {
+  return [...list].sort((a, b) =>
+    (a.year - b.year) ||
+    ((a.universe === "MCU" ? 0 : 1) - (b.universe === "MCU" ? 0 : 1)) ||
+    (a.release - b.release));
+}
+/* Fine logica pura percorso completo */
 function pathTitles() {
   if (currentPath === "uscita") return [...mcu].sort((a, b) => a.release - b.release);
   if (currentPath === "cronologico") return [...mcu].sort((a, b) => a.chrono - b.chrono);
   if (currentPath === "essenziale") return ESSENTIAL.map(id => byId.get(id)).filter(Boolean);
+  if (currentPath === "completo") return completeTitles(TITLES);
   const cid = $("#pathCharacter").value;
   const c = charById.get(cid);
   const ids = new Set([...(c?.titles || []),
@@ -913,13 +938,27 @@ function renderPath() {
   const hiddenN = hiddenExplicitCount(rawList);
   $("#pathIntro").textContent = PATH_INFO[currentPath] + (hiddenN ? ` ${hiddenN} ${hiddenN === 1 ? "titolo è nascosto" : "titoli sono nascosti"} dal filtro spiritismo esplicito (⚙ Impostazioni).` : "");
   const list = visibleContent(rawList);
+  const guardabili = list.filter(t => !isUpcoming(t));
+  const seen = guardabili.filter(t => watched.has(t.id)).length;
+  const next = guardabili.find(t => !watched.has(t.id)) || null;
+  const remainingList = guardabili.filter(t => !watched.has(t.id));
+  const unknownDur = remainingList.filter(t => durationMin(t) == null).length;
+  const remaining = remainingList.reduce((sum, t) => sum + (durationMin(t) || 0), 0);
+  const pct = guardabili.length ? Math.round(seen / guardabili.length * 100) : 0;
+  const summary = $("#pathSummary");
+  if (summary) summary.innerHTML = `
+    <div class="path-summary-main"><strong>${seen} di ${guardabili.length} titoli guardabili visti (${pct}%)</strong>
+    <span class="muted">${next ? `Prossimo passo: <strong>${esc(next.title)}</strong> (${next.year})` : "Percorso completato: hai visto tutti i titoli guardabili. 🎉"} · tempo stimato per finire: <strong>${fmtDuration(remaining)}</strong> <span class="muted">(serie ~45 min/episodio, voci raggruppate ~2 ore a film${unknownDur ? `; ${unknownDur} ${unknownDur === 1 ? "durata non conteggiata" : "durate non conteggiate"}` : ""})</span>${hiddenNote(hiddenN)}</span></div>
+    <div class="progress-bar" role="progressbar" aria-label="Progresso del percorso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><div style="width:${pct}%"></div></div>
+    ${next ? `<button class="btn btn-red btn-small" type="button" data-path-next="${next.id}">▶ Vai al prossimo passo</button>` : ""}`;
   $("#pathList").innerHTML = pageSlice("percorsi", list).map((t, i) => `
-    <li class="${watched.has(t.id) ? "done" : ""}">
+    <li class="${watched.has(t.id) ? "done" : ""}${next && t.id === next.id ? " path-next" : ""}"${next && t.id === next.id ? ' aria-current="step"' : ""}>
       <span class="path-num">${watched.has(t.id) ? "✓" : i + 1}</span>
       <span class="path-cover">${ART.cover(t, leadChars(t)[0])}</span>
       <div class="path-main">
+        ${next && t.id === next.id ? `<span class="chip gold path-next-badge">▶ Prossimo passo</span>` : ""}
         <button class="title-link" data-open-title="${t.id}">${esc(t.title)}</button>
-        <div class="meta">${metaChips(t)}</div>
+        <div class="meta"><span class="chip ${t.universe === "MCU" ? "red" : "gold"}">${t.universe === "MCU" ? `MCU · Fase ${t.phase}` : `Altri universi${t.group ? " · " + esc(t.group) : ""}`}</span>${metaChips(t)}</div>
         ${contentWarningHtml(t)}
         <p class="muted" style="margin:0">${esc(whyText(t))}</p>
       </div>
@@ -1425,10 +1464,12 @@ function durationMin(t) {
   if (min) return +min[1];
   const ep = d.match(/(\d+)\s*episodi/);
   if (ep) return (+ep[1]) * 45;
+  const films = d.match(/(\d+)\s*film/);
+  if (films) return (+films[1]) * 120; /* voci raggruppate: stima ~2 ore a film */
   if (/stagion/.test(d)) return 6 * 45;
   return null;
 }
-const isEstimate = t => /episodi|stagion/.test(String(t.duration || ""));
+const isEstimate = t => /episodi|stagion|film/.test(String(t.duration || ""));
 function fmtDuration(min) {
   if (min == null) return "durata da confermare";
   if (min < 60) return `${min} min`;
@@ -1443,12 +1484,13 @@ function orderedTitles(mode, applyContentFilter = true) {
   if (mode === "cronologico") list = [...watchableMcu()].sort((a, b) => a.chrono - b.chrono);
   else if (mode === "essenziale") list = ESSENTIAL.map(id => byId.get(id)).filter(t => t && !isUpcoming(t));
   else if (mode === "personaggio") list = pathTitles().filter(t => !isUpcoming(t));
+  else if (mode === "completo") list = completeTitles(TITLES.filter(t => !isUpcoming(t)));
   else list = [...watchableMcu()].sort((a, b) => a.release - b.release);
   return applyContentFilter ? visibleContent(list) : list;
 }
 
 /* ---------- v7.6 Pacchetto C: Continua a guardare vero + visti in blocco ---------- */
-const PATH_LABELS = { uscita: "ordine di uscita", cronologico: "ordine cronologico", essenziale: "percorso essenziale", personaggio: "percorso per personaggio" };
+const PATH_LABELS = { uscita: "ordine di uscita", cronologico: "ordine cronologico", essenziale: "percorso essenziale", personaggio: "percorso per personaggio", completo: "Universo completo (MCU + Altri universi)" };
 /* Logica pura, provata dai test: prossimo titolo e cambi in blocco. */
 function continueState(list, seenSet) {
   const nextIndex = list.findIndex(t => !seenSet.has(t.id));
@@ -1513,12 +1555,16 @@ function applyBulk(ids, mark, confirmText, doneText) {
   showBulkToast(doneText.replace("{n}", changed.length).replace("{titoli}", changed.length === 1 ? "titolo" : "titoli"), snapshot);
 }
 function bulkContext(context, t) {
+  if (context === "percorsi")
+    return { list: orderedTitles(currentPath), label: `percorso scelto (${PATH_LABELS[currentPath]})` };
+  if (currentPath === "completo" && orderedTitles("completo").some(x => x.id === t.id))
+    return { list: orderedTitles("completo"), label: `percorso scelto (${PATH_LABELS.completo})` };
   if (t.universe !== "MCU" || context === "altri")
     return { list: visibleContent([...altri].filter(x => !isUpcoming(x)).sort((a, b) => a.release - b.release)), label: "Altri universi, ordine di uscita" };
   if (context === "timeline")
     return { list: visibleContent([...watchableMcu()].sort((a, b) => a[order] - b[order])), label: order === "release" ? "Timeline, ordine di uscita" : "Timeline, ordine cronologico" };
   const path = orderedTitles(currentPath);
-  if (context === "percorsi" || path.some(x => x.id === t.id))
+  if (path.some(x => x.id === t.id))
     return { list: path, label: `percorso scelto (${PATH_LABELS[currentPath]})` };
   return { list: orderedTitles("uscita"), label: "ordine di uscita" };
 }
@@ -1579,13 +1625,14 @@ function renderContinue() {
             <option value="uscita" ${currentPath === "uscita" ? "selected" : ""}>Prima volta (uscita)</option>
             <option value="cronologico" ${currentPath === "cronologico" ? "selected" : ""}>Cronologico</option>
             <option value="essenziale" ${currentPath === "essenziale" ? "selected" : ""}>Essenziale</option>
+            <option value="completo" ${currentPath === "completo" ? "selected" : ""}>Universo completo</option>
             ${currentPath === "personaggio" ? `<option value="personaggio" selected>Per personaggio</option>` : ""}
           </select>
         </label>`;
   if (!next) {
     const allMcu = mcuSeen >= mcuTotal;
     box.innerHTML = `<div class="continue-done"><p class="kicker">Continua a guardare · ${esc(pathLabel)}</p>
-      <h2>🎉 ${allMcu ? "Hai visto tutti i titoli MCU guardabili!" : "Hai completato questo percorso!"}</h2>
+      <h2>🎉 ${currentPath === "completo" ? "Hai visto tutto l'Universo completo!" : allMcu ? "Hai visto tutti i titoli MCU guardabili!" : "Hai completato questo percorso!"}</h2>
       <p>${state.seen} di ${state.total} titoli di questo percorso visti · ${mcuSeen} di ${mcuTotal} titoli MCU guardabili (${mcuTotal ? Math.round(mcuSeen / mcuTotal * 100) : 0}%). I titoli in arrivo entreranno da soli quando usciranno.${hiddenN ? ` ${hiddenN} titoli con spiritismo esplicito sono nascosti dal filtro e non contano qui.` : ""}</p>
       <div class="hero-cta"><button class="btn btn-red" data-nav="altri">Esplora Altri universi</button>
       <button class="btn btn-ghost" data-nav="timeline">Rivedi la Timeline</button>
@@ -2198,7 +2245,7 @@ function validateBackup(obj) {
     return { error: "Elenco dei titoli visti non valido." };
   const known = obj.watched.filter(id => byId.has(id));
   const unknown = obj.watched.length - known.length;
-  const path = ["uscita", "cronologico", "essenziale", "personaggio"].includes(obj.path) ? obj.path : "uscita";
+  const path = ["uscita", "cronologico", "essenziale", "personaggio", "completo"].includes(obj.path) ? obj.path : "uscita";
   const ord = obj.order === "chrono" ? "chrono" : "release";
   const quizBest = Number.isInteger(obj.quizBest) && obj.quizBest >= 0 && obj.quizBest <= 10 ? obj.quizBest : null;
   let planner = null;
@@ -2413,7 +2460,7 @@ function initOffline() {
       await reg.update();
       if (m) m.textContent = reg.waiting || reg.installing
         ? "Nuova versione trovata: tocca «Aggiorna ora» nell'avviso in basso."
-        : "Sei già all'ultima versione (v7.10).";
+        : "Sei già all'ultima versione (v7.11).";
     } catch { if (m) m.textContent = "Non riesco a controllare ora: riprova con la connessione attiva."; }
   });
   $("#updateDismiss")?.addEventListener("click", () => { $("#updateBanner").hidden = true; });
