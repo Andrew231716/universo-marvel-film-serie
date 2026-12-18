@@ -1340,3 +1340,11 @@ html[data-theme="chiaro"] .settings-panel{background:#fffaf0}
   .settings-panel .top-select{order:2}
   .settings-panel .top-check{order:3}
 }
+
+/* v7.9 Pacchetto F: banner offline, segnaposto illustrazioni, pulsanti banner */
+.offline-banner{position:fixed;left:12px;right:12px;top:calc(64px + env(safe-area-inset-top));z-index:89;padding:12px 16px;border-radius:16px;border:1.5px solid var(--gold);background:rgba(10,13,32,.96);color:#fff;font-weight:700;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.45)}
+.offline-banner[hidden]{display:none}
+html[data-theme="chiaro"] .offline-banner{background:rgba(255,250,240,.97);color:var(--ink)}
+.update-banner .btn{min-height:44px}
+img.raster-missing{background:linear-gradient(135deg,#23234a,#14142a);color:#cfc9e8;font-size:.8rem;font-weight:700;text-align:center;object-fit:contain;padding:8px;box-sizing:border-box}
+html[data-theme="chiaro"] img.raster-missing{background:linear-gradient(135deg,#efe3cd,#e2d3b4);color:#5a4a2a}

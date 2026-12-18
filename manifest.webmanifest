@@ -26,7 +26,7 @@
       "name": "Timeline",
       "short_name": "Timeline",
       "description": "Ordine di uscita e cronologico",
-      "url": "./?view=timeline",
+      "url": "./#/timeline",
       "icons": [
         {
           "src": "icon-192.svg",
@@ -38,7 +38,7 @@
       "name": "La mia lista",
       "short_name": "Mia lista",
       "description": "Preferiti, da vedere e scelta per stasera",
-      "url": "./?view=mia-lista",
+      "url": "./#/mia-lista",
       "icons": [
         {
           "src": "icon-192.svg",
@@ -50,7 +50,7 @@
       "name": "Quiz",
       "short_name": "Quiz",
       "description": "Quanto conosci l'MCU e Che eroe sei",
-      "url": "./?view=quiz",
+      "url": "./#/quiz",
       "icons": [
         {
           "src": "icon-192.svg",

@@ -100,7 +100,28 @@
   function hydrate(img) {
     const path = img.dataset.raster; if (!path || img.dataset.rasterDone) return;
     img.dataset.rasterDone = "1";
-    rasterUrl(path).then(url => { if (url) img.src = url; });
+    rasterUrl(path).then(url => {
+      if (url) { img.src = url; img.classList.remove("raster-missing"); }
+      else {
+        /* Segnaposto chiaro offline: mai un'icona rotta senza spiegazione */
+        img.classList.add("raster-missing");
+        img.removeAttribute("src");
+        if (!img.alt) img.alt = "Illustrazione non disponibile offline";
+        img.title = "Illustrazione non disponibile offline: si carica quando torna la connessione";
+      }
+    });
+  }
+  /* v7.9 Pacchetto F: tutte le illustrazioni principali da preparare
+     in sottofondo per l'offline (111 file, circa 11 MB in base64).
+     Il limite è dichiarato in Aiuto; il risparmio dati viene rispettato. */
+  const SCENES = ["asgard","battaglia","citta","cosmico","deserto","galassia","gemme","laboratorio","magia","multiverso","nebula","oceano","portale","quantum","scuola","spazio","spionaggio","wakanda"];
+  function offlineAssets() {
+    return [
+      "assets/hero.webp.b64", "assets/logo.webp.b64",
+      ...SCENES.map(t => `assets/scenes/${t}.webp.b64`),
+      ...[...TITLE_COVERS].map(id => `assets/covers/${id}.webp.b64`),
+      ...[...RASTER_PORTRAITS].map(id => `assets/portraits/${id}.webp.b64`),
+    ];
   }
   const io = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
     entries.forEach(e => { if (e.isIntersecting) { hydrate(e.target); io.unobserve(e.target); } });
@@ -133,5 +154,5 @@
     };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
   }
-  window.UM_ART = { portrait, heroScene, cover, rasterUrl, hasRasterPortrait: id => RASTER_PORTRAITS.has(id), hasDedicatedCover: id => TITLE_COVERS.has(id) };
+  window.UM_ART = { portrait, heroScene, cover, rasterUrl, offlineAssets, hasRasterPortrait: id => RASTER_PORTRAITS.has(id), hasDedicatedCover: id => TITLE_COVERS.has(id) };
 })();
