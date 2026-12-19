@@ -54,8 +54,8 @@ for (const v of ["--bg-battaglia", "--bg-gemme", "--bg-magia", "--bg-multiverso"
 assert.match(css, /html\[data-theme="chiaro"\] \.kicker\{color:#7c5600\}/);
 assert.match(css, /html\[data-theme="chiaro"\] \.hero \.kicker/);
 // Versione
-assert.match(html, /style\.css\?v=7\.13/);
-assert.match(html, /app\.js\?v=7\.13/);
+assert.match(html, /style\.css\?v=7\.14/);
+assert.match(html, /app\.js\?v=7\.14/);
 assert.match(html, /v7\.13 · Contrasto tema chiaro/);
-assert.match(sw, /um-v7\.13-/);
+assert.match(sw, /um-v7\.14-/);
 console.log("OK contrasto v7.13: schede strumento/saghe fondo scuro vero, coppie >=4.5, kicker/graph/anno/chip corretti");
