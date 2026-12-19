@@ -26,5 +26,5 @@ assert.ok(watchLinks(byId("spider-man-brand-new-day")).some(l => l.label.include
 assert.deepEqual(watchLinks(byId("avengers-doomsday")).map(l => l.label), ["JustWatch Italia"]);
 assert.match(css, /\.watch-link\{[^}]*min-height:44px/);
 assert.match(html, /v7\.[56] · (fluidità|Continua a guardare)/);
-assert.match(sw, /um-v7.13/);
+assert.match(sw, /um-v7.14/);
 console.log("OK watch links:", titles.length, "titoli,", Object.keys(DISNEY_EXACT).length, "link Disney+ esatti");

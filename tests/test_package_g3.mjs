@@ -138,10 +138,10 @@ assert.match(html, /non ci sono notifiche push/, "niente push promesse in Aiuto"
 assert.match(html, /giorno prima alle 9:00, mattina stessa alle 9:00/, "scelta avviso dichiarata");
 
 // Versione e UI
-assert.match(html, /style\.css\?v=7\.13/);
-assert.match(html, /app\.js\?v=7\.13/);
+assert.match(html, /style\.css\?v=7\.14/);
+assert.match(html, /app\.js\?v=7\.14/);
 assert.match(html, /v7\.12 · Quiz, statistiche e promemoria/);
-assert.match(sw, /um-v7\.13-/);
+assert.match(sw, /um-v7\.14-/);
 assert.match(css, /\.quiz-seg \.seg\{min-height:44px/, "selettori quiz toccabili");
 assert.match(css, /\.stat-bar\{/, "barre statistiche");
 assert.match(css, /html\[data-theme="chiaro"\] \.ics-tools/, "promemoria in tema chiaro");

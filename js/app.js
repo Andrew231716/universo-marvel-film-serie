@@ -195,7 +195,7 @@ let textSize = (() => { try { const v = localStorage.getItem("um-text-size"); re
 function applyTextSize() { document.documentElement.dataset.text = textSize; }
 
 /* v7.8 Pacchetto E: aspetto Chiaro/Scuro/Automatico.
-   Predefinito Automatico (segue l'iPhone); js/theme-init.js applica la
+   Predefinito Automatico (segue il dispositivo); js/theme-init.js applica la
    scelta prima del primo disegno, qui il tocco cambia subito e il
    cambio di sistema in Automatico si riflette senza ricaricare. */
 const THEME_PREFS = ["chiaro", "scuro", "automatico"];
@@ -217,8 +217,8 @@ function applyTheme() {
   });
   const note = $("#themeNote");
   if (note) note.textContent = themePref === "automatico"
-    ? `Automatico segue il tuo iPhone: ora è ${resolved}.`
-    : `Tema ${themePref} scelto da te: resta così anche se l'iPhone cambia.`;
+    ? `Automatico segue il tuo dispositivo: ora è ${resolved}.`
+    : `Tema ${themePref} scelto da te: resta così anche se il dispositivo cambia.`;
   return resolved;
 }
 function setThemePref(pref) {
@@ -2681,7 +2681,7 @@ function initOffline() {
       await reg.update();
       if (m) m.textContent = reg.waiting || reg.installing
         ? "Nuova versione trovata: tocca «Aggiorna ora» nell'avviso in basso."
-        : "Sei già all'ultima versione (v7.13).";
+        : "Sei già all'ultima versione (v7.14).";
     } catch { if (m) m.textContent = "Non riesco a controllare ora: riprova con la connessione attiva."; }
   });
   $("#updateDismiss")?.addEventListener("click", () => { $("#updateBanner").hidden = true; });
