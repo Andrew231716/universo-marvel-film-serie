@@ -1091,11 +1091,16 @@ function watchLinks(t) {
       links.push({ label: "▶ Prime Video", url: "https://www.primevideo.com/search/ref=atv_nb_sr?phrase=" + q });
     if (where.includes("HBO Max")) links.push({ label: "▶ HBO Max", url: "https://www.hbomax.com/it/it/search?q=" + q });
   }
-  links.push({ label: "JustWatch Italia", url: "https://www.justwatch.com/it/cerca?q=" + encodeURIComponent(t.title.replace(/\s*-\s*Stagione \d+$/, "")) });
   return links;
 }
 function watchLinksHtml(t) {
   const links = watchLinks(t);
+  if (!links.length) {
+    const msg = t.id === "avengers-doomsday"
+      ? "Nessun pulsante streaming per ora: è al cinema. Quando arriverà in streaming in Italia, qui troverai il pulsante del servizio."
+      : "Nessun pulsante streaming per ora: non risulta ancora disponibile in streaming in Italia. Quando arriverà su un servizio, qui troverai il pulsante.";
+    return `<p class="muted small">${msg}</p>`;
+  }
   const exactDisney = !!DISNEY_EXACT[t.id];
   const manualDisney = links.some(l => l.label.includes("cerca il titolo"));
   const note = exactDisney
@@ -1105,7 +1110,7 @@ function watchLinksHtml(t) {
       : "Se hai l'app del servizio sul telefono, il pulsante la apre direttamente; altrimenti si apre il sito.";
   return `<div class="watch-links" aria-label="Guarda legalmente ${esc(t.title)}">${links.map(l =>
     `<a class="watch-link" href="${l.url}" target="_blank" rel="noopener noreferrer" aria-label="${esc(l.label)}: ${esc(t.title)} (si apre in una nuova scheda)">${esc(l.label)} ↗</a>`).join("")}</div>
-    <p class="muted small">${note} La disponibilità può cambiare: JustWatch ti mostra dove è disponibile in Italia.</p>`;
+    <p class="muted small">${note} La disponibilità può cambiare: controlla sempre nell'app del servizio.</p>`;
 }
 
 /* ---------- Dettagli (modal) ---------- */
@@ -2681,7 +2686,7 @@ function initOffline() {
       await reg.update();
       if (m) m.textContent = reg.waiting || reg.installing
         ? "Nuova versione trovata: tocca «Aggiorna ora» nell'avviso in basso."
-        : "Sei già all'ultima versione (v7.14).";
+        : "Sei già all'ultima versione (v7.15).";
     } catch { if (m) m.textContent = "Non riesco a controllare ora: riprova con la connessione attiva."; }
   });
   $("#updateDismiss")?.addEventListener("click", () => { $("#updateBanner").hidden = true; });

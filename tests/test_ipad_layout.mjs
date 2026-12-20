@@ -50,12 +50,12 @@ assert.match(html, /Automatico segue il tuo dispositivo\./);
 assert.ok(!app.includes("segue il tuo iPhone"), "niente iPhone nel JS tema");
 assert.match(css, /main:focus\{outline:none\}/, "niente linee blu di focus su main");
 // Dati intatti: nessuna cancellazione storage introdotta
-assert.ok(!/localStorage\.clear|removeItem\(/.test(app.slice(app.indexOf("v7.14"))));
+assert.ok(!/localStorage\.clear|removeItem\(/.test(app.slice(app.indexOf("v7.15"))));
 // Versione
-assert.match(html, /style\.css\?v=7\.14/);
-assert.match(html, /app\.js\?v=7\.14/);
+assert.match(html, /style\.css\?v=7\.15/);
+assert.match(html, /app\.js\?v=7\.15/);
 assert.match(html, /v7\.14 · Layout iPad/);
-assert.match(html, /id="buildMarker">v7\.14/);
-assert.match(sw, /um-v7\.14-/);
-assert.match(sw, /\?v=7\.14/);
+assert.match(html, /id="buildMarker">v7\.15/);
+assert.match(sw, /um-v7\.15-/);
+assert.match(sw, /\?v=7\.15/);
 console.log("OK v7.14 layout iPad: header due righe, nav scorrevole, Impostazioni a tendina, hero proporzionato, iPhone invariato");
